@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
+import 'features/discovery/screens/home_screen.dart';
 
 
 Future<void> main() async {
