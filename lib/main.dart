@@ -1,5 +1,8 @@
 
 import 'package:flutter/material.dart';
+import 'package:skillswap/screens/login_screen.dart';
+import 'package:skillswap/screens/onboarding_screen.dart';
+import 'package:skillswap/screens/signup_screen.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/discovery/screens/home_screen.dart';
@@ -21,6 +24,8 @@ class SkillSwapApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
 
+      // Temporary Home Screen
+      home:OnboardingScreen()
     );
   }
 }
