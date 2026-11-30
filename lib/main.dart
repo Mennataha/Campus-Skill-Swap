@@ -1,11 +1,12 @@
 
 import 'package:flutter/material.dart';
+
 import 'core/theme/app_theme.dart';
-import 'core/screens/points_wallet_screen.dart';
-import 'core/screens/rate_session_screen.dart';
 
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const SkillSwapApp());
 }
 
@@ -18,7 +19,7 @@ class SkillSwapApp extends StatelessWidget {
       title: 'SkillSwap',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const RateSessionScreen(),
+
     );
   }
 }
