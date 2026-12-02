@@ -57,22 +57,24 @@ class DefaultFirebaseOptions {
     projectId: 'campus-skill-swap-3960c',
     storageBucket: 'campus-skill-swap-3960c.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAcI76OTMnivme3iIfdcXE6aeHU8bz7EfE',
     appId: '1:1057479091060:ios:be4196349d508896ac8221',
     messagingSenderId: '1057479091060',
     projectId: 'campus-skill-swap-3960c',
     storageBucket: 'campus-skill-swap-3960c.firebasestorage.app',
+    androidClientId: '1057479091060-evur1bepoi5t90k486bck56bgeir3969.apps.googleusercontent.com',
+    iosClientId: '1057479091060-plg5em5a3mfqfdaa0sn1f00c0k9q6b7l.apps.googleusercontent.com',
     iosBundleId: 'com.example.skillswap',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyAcI76OTMnivme3iIfdcXE6aeHU8bz7EfE',
     appId: '1:1057479091060:ios:be4196349d508896ac8221',
     messagingSenderId: '1057479091060',
     projectId: 'campus-skill-swap-3960c',
     storageBucket: 'campus-skill-swap-3960c.firebasestorage.app',
+    androidClientId: '1057479091060-evur1bepoi5t90k486bck56bgeir3969.apps.googleusercontent.com',
+    iosClientId: '1057479091060-plg5em5a3mfqfdaa0sn1f00c0k9q6b7l.apps.googleusercontent.com',
     iosBundleId: 'com.example.skillswap',
   );
 
