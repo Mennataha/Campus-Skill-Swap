@@ -16,7 +16,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  // Temporary content. Replace the icons with the illustrations from the design.
   final List<_OnboardingPage> _pages = const [
     _OnboardingPage(
       icon: Icons.menu_book_rounded,

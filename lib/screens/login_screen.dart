@@ -48,8 +48,6 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        // Center keeps the form in the middle when it fits, and the scroll
-        // view lets it scroll on small screens or when the keyboard opens.
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

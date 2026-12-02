@@ -5,6 +5,8 @@ import 'package:skillswap/core/widgets/custom_button.dart';
 import 'package:skillswap/core/widgets/custom_text_field.dart';
 import 'package:skillswap/screens/login_screen.dart';
 import 'package:skillswap/screens/skills_setup_screen.dart';
+import 'package:skillswap/services/auth_service.dart';
+import 'package:skillswap/services/user_service.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -18,13 +20,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
+  final AuthService _authService = AuthService();
+  final UserService _userService = UserService();
+
+  bool _isLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
 
   @override
   void initState() {
     super.initState();
-    // Rebuild while typing, so the strength bar and the mismatch message update.
     _passwordController.addListener(_refresh);
     _confirmController.addListener(_refresh);
   }
@@ -63,25 +68,69 @@ class _SignUpScreenState extends State<SignUpScreen> {
       _confirmController.text.isNotEmpty &&
       _confirmController.text != _passwordController.text;
 
-  void _createAccount() {
-    final bool hasEmptyField = _nameController.text.trim().isEmpty ||
-        _emailController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty ||
+
+  Future<void> _createAccount() async {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    final hasEmptyField = name.isEmpty ||
+        email.isEmpty ||
+        password.isEmpty ||
         _confirmController.text.isEmpty;
 
     if (hasEmptyField || _passwordsMismatch) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all fields correctly')),
+        const SnackBar(
+          content: Text('Please fill in all fields correctly'),
+        ),
       );
       return;
     }
 
-    // TODO: create the account with Firebase Auth here.
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SkillsSetupScreen()),
-    );
+    setState(() => _isLoading = true);
+
+    try {
+      // 1. Create the Firebase Authentication account.
+      final credential = await _authService.createAccount(
+        email: email,
+        password: password,
+      );
+
+      // 2. Get the unique ID assigned by Firebase.
+      final uid = credential.user!.uid;
+
+      // 3. Create the user's Firestore profile.
+      await _userService.createUserProfile(
+          uid: uid,
+          email: email,
+          fullName: name
+      );
+
+      if (!mounted) return;
+
+      // 4. Continue to the skills setup screen.
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const SkillsSetupScreen(),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Account creation failed: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -221,9 +270,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         ],
                       ),
                       CustomButton(
-                        label: 'Create account',
-                        trailingIcon: Icons.arrow_forward,
-                        onPressed: _createAccount,
+                        label: _isLoading ? 'Creating account...' : 'Create account',
+                        trailingIcon: _isLoading ? null : Icons.arrow_forward,
+                        onPressed: _isLoading ? null : _createAccount,
                       ),
                       Text(
                         'By continuing, you agree to the terms of use',
