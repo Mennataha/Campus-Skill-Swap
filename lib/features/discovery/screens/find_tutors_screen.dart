@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/find_tutors_mock_data.dart';
 import '../data/home_mock_data.dart';
 import '../widgets/find_tutors_widgets.dart';
-import '../widgets/home_widgets.dart' show HomeBottomNav;
+import 'tutor_profile_screen.dart';
+import '../data/tutor_profile_mock_data.dart';
 
 class FindTutorsScreen extends StatefulWidget {
   const FindTutorsScreen({super.key});
@@ -115,7 +116,30 @@ class _FindTutorsScreenState extends State<FindTutorsScreen> {
                       ...results.map(
                         (t) => Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: TutorListCard(tutor: t),
+                          //child: TutorListCard(tutor: t),
+                          child: TutorListCard(
+                            tutor: t,
+                            onViewProfile: () {
+                              if (t.name == TutorProfileMockData.marcus.name) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const TutorProfileScreen(
+                                      tutor: TutorProfileMockData.marcus,
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Tutor profile is not available yet.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
                         ),
                       ),
                     const SizedBox(height: 20),
@@ -131,9 +155,6 @@ class _FindTutorsScreenState extends State<FindTutorsScreen> {
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: const SafeArea(
-        child: HomeBottomNav(currentIndex: 1),
       ),
     );
   }

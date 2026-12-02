@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/home_mock_data.dart';
 import '../data/tutor_profile_mock_data.dart';
 import '../widgets/tutor_profile_widgets.dart';
+import 'package:skillswap/screens/request_session_page.dart';
 
 class TutorProfileScreen extends StatelessWidget {
   /// لحد ما نربط البيانات الحقيقية، الشاشة بتعرض Marcus Vance كـ Mock Data.
@@ -49,6 +50,12 @@ class TutorProfileScreen extends StatelessWidget {
         child: RequestSessionBar(
           pricePerHour: tutor.pricePerHour,
           balance: HomeMockData.pointsBalance,
+          onRequest: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const RequestSessionPage()),
+            );
+          },
         ),
       ),
     );

@@ -65,8 +65,9 @@ class PersonAvatar extends StatelessWidget {
 /// ---------------------------------------------------------------
 class HomeHeader extends StatelessWidget {
   final int points;
+  final VoidCallback? onProfileTap;
 
-  const HomeHeader({super.key, required this.points});
+  const HomeHeader({super.key, required this.points, this.onProfileTap});
 
   @override
   Widget build(BuildContext context) {
@@ -130,10 +131,13 @@ class HomeHeader extends StatelessWidget {
             icon: const Icon(Icons.notifications_none_rounded),
             color: AppColors.textPrimary,
           ),
-          const CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.primary,
-            child: Icon(Icons.person, size: 18, color: Colors.white),
+          GestureDetector(
+            onTap: onProfileTap,
+            child: const CircleAvatar(
+              radius: 16,
+              backgroundColor: AppColors.primary,
+              child: Icon(Icons.person, size: 18, color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -148,12 +152,14 @@ class CampusPointsCard extends StatelessWidget {
   final int points;
   final int pointsPerHour;
   final String levelLabel;
+  final VoidCallback? onWalletTap;
 
   const CampusPointsCard({
     super.key,
     required this.points,
     required this.pointsPerHour,
     required this.levelLabel,
+    this.onWalletTap,
   });
 
   @override
@@ -296,7 +302,7 @@ class CampusPointsCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   InkWell(
-                    onTap: () {}, // شكلي - لسه مفيش Wallet
+                    onTap: onWalletTap,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: const [
@@ -413,11 +419,15 @@ class SmallBadge extends StatelessWidget {
 class UpcomingSessionSection extends StatelessWidget {
   final UpcomingSession session;
   final int totalCount;
+  final VoidCallback? onSeeAll;
+  final VoidCallback? onViewDetails;
 
   const UpcomingSessionSection({
     super.key,
     required this.session,
     required this.totalCount,
+    this.onSeeAll,
+    this.onViewDetails,
   });
 
   @override
@@ -436,9 +446,10 @@ class UpcomingSessionSection extends StatelessWidget {
             ),
           ),
           actionText: 'All ($totalCount)',
+          onActionTap: onSeeAll,
         ),
         const SizedBox(height: 10),
-        _UpcomingSessionCard(session: session),
+        _UpcomingSessionCard(session: session, onViewDetails: onViewDetails),
       ],
     );
   }
@@ -446,8 +457,9 @@ class UpcomingSessionSection extends StatelessWidget {
 
 class _UpcomingSessionCard extends StatelessWidget {
   final UpcomingSession session;
+  final VoidCallback? onViewDetails;
 
-  const _UpcomingSessionCard({required this.session});
+  const _UpcomingSessionCard({required this.session, this.onViewDetails});
 
   @override
   Widget build(BuildContext context) {
@@ -567,7 +579,7 @@ class _UpcomingSessionCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () {}, // شكلي - الـ Sessions مع Member C
+                    onTap: onViewDetails,
                     child: const SizedBox(
                       height: 40,
                       child: Row(
@@ -621,8 +633,15 @@ class _UpcomingSessionCard extends StatelessWidget {
 /// ---------------------------------------------------------------
 class RecommendedTutorsSection extends StatelessWidget {
   final List<Tutor> tutors;
+  final VoidCallback? onExplore;
+  final ValueChanged<Tutor>? onBook;
 
-  const RecommendedTutorsSection({super.key, required this.tutors});
+  const RecommendedTutorsSection({
+    super.key,
+    required this.tutors,
+    this.onExplore,
+    this.onBook,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -637,6 +656,7 @@ class RecommendedTutorsSection extends StatelessWidget {
             foreground: AppColors.accentDark,
           ),
           actionText: 'Explore',
+          onActionTap: onExplore,
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -645,7 +665,10 @@ class RecommendedTutorsSection extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             itemCount: tutors.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (context, i) => TutorCard(tutor: tutors[i]),
+            itemBuilder: (context, i) => TutorCard(
+              tutor: tutors[i],
+              onBook: onBook == null ? null : () => onBook!(tutors[i]),
+            ),
           ),
         ),
       ],
@@ -655,8 +678,9 @@ class RecommendedTutorsSection extends StatelessWidget {
 
 class TutorCard extends StatelessWidget {
   final Tutor tutor;
+  final VoidCallback? onBook;
 
-  const TutorCard({super.key, required this.tutor});
+  const TutorCard({super.key, required this.tutor, this.onBook});
 
   @override
   Widget build(BuildContext context) {
@@ -756,7 +780,7 @@ class TutorCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(8),
-                  onTap: () {}, // شكلي - الحجز مع Member C
+                  onTap: onBook,
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     child: Text(
@@ -783,8 +807,13 @@ class TutorCard extends StatelessWidget {
 /// ---------------------------------------------------------------
 class BrowseBySkillSection extends StatelessWidget {
   final List<SkillCategory> categories;
+  final ValueChanged<SkillCategory>? onCategoryTap;
 
-  const BrowseBySkillSection({super.key, required this.categories});
+  const BrowseBySkillSection({
+    super.key,
+    required this.categories,
+    this.onCategoryTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -806,8 +835,12 @@ class BrowseBySkillSection extends StatelessWidget {
             crossAxisSpacing: 10,
             mainAxisExtent: 60,
           ),
-          itemBuilder: (context, i) =>
-              SkillCategoryCard(category: categories[i]),
+          itemBuilder: (context, i) => SkillCategoryCard(
+            category: categories[i],
+            onTap: onCategoryTap == null
+                ? null
+                : () => onCategoryTap!(categories[i]),
+          ),
         ),
       ],
     );
@@ -816,62 +849,70 @@ class BrowseBySkillSection extends StatelessWidget {
 
 class SkillCategoryCard extends StatelessWidget {
   final SkillCategory category;
+  final VoidCallback? onTap;
 
-  const SkillCategoryCard({super.key, required this.category});
+  const SkillCategoryCard({super.key, required this.category, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 6,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: _toneBg(category.tone),
-              borderRadius: BorderRadius.circular(10),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F000000),
+              blurRadius: 6,
+              offset: Offset(0, 1),
             ),
-            child: Icon(category.icon, size: 20, color: AppColors.textPrimary),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  category.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                Text(
-                  '${category.tutorsCount} Tutors',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: _toneBg(category.tone),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                category.icon,
+                size: 20,
+                color: AppColors.textPrimary,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    category.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    '${category.tutorsCount} Tutors',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -883,11 +924,13 @@ class SkillCategoryCard extends StatelessWidget {
 class OfferHelpBanner extends StatelessWidget {
   final String title;
   final String subtitle;
+  final VoidCallback? onOfferHelp;
 
   const OfferHelpBanner({
     super.key,
     required this.title,
     required this.subtitle,
+    this.onOfferHelp,
   });
 
   @override
@@ -930,7 +973,7 @@ class OfferHelpBanner extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
-              onTap: () {}, // شكلي
+              onTap: onOfferHelp,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 child: Text(
@@ -943,55 +986,6 @@ class OfferHelpBanner extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// ---------------------------------------------------------------
-/// G. Bottom Navigation Bar (شكلي - التنقل مش متنفذ لسه)
-/// ---------------------------------------------------------------
-class HomeBottomNav extends StatelessWidget {
-  final int currentIndex;
-
-  const HomeBottomNav({super.key, this.currentIndex = 0});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: Color(0x14000000))),
-      ),
-      child: BottomNavigationBar(
-        currentIndex: currentIndex,
-        onTap: (_) {}, // التنقل هيتنفذ في مرحلة Routing
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.textSecondary,
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.search_rounded),
-            label: 'Find Tutors',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.event_note_outlined),
-            label: 'Sessions',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.account_circle_outlined),
-            label: 'Profile',
           ),
         ],
       ),

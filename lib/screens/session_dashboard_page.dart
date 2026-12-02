@@ -21,20 +21,32 @@ final Color _surfaceContainer = Color.alphaBlend(
 );
 
 // Text styles built on top of AppTextStyles (size / weight / line-height from the design)
-final TextStyle _headlineMd =
-    AppTextStyles.heading3.copyWith(fontSize: 20, height: 28 / 20);
-final TextStyle _titleMd =
-    AppTextStyles.heading3.copyWith(fontSize: 16, height: 24 / 16);
+final TextStyle _headlineMd = AppTextStyles.heading3.copyWith(
+  fontSize: 20,
+  height: 28 / 20,
+);
+final TextStyle _titleMd = AppTextStyles.heading3.copyWith(
+  fontSize: 16,
+  height: 24 / 16,
+);
 final TextStyle _bodyMd = AppTextStyles.bodyMedium.copyWith(height: 20 / 14);
-final TextStyle _labelLg =
-    AppTextStyles.label.copyWith(fontSize: 14, height: 20 / 14);
-final TextStyle _labelMd = AppTextStyles.label
-    .copyWith(fontSize: 12, fontWeight: FontWeight.w500, height: 16 / 12);
-final TextStyle _labelSm = AppTextStyles.caption
-    .copyWith(fontSize: 11, fontWeight: FontWeight.w500, height: 14 / 11);
+final TextStyle _labelLg = AppTextStyles.label.copyWith(
+  fontSize: 14,
+  height: 20 / 14,
+);
+final TextStyle _labelMd = AppTextStyles.label.copyWith(
+  fontSize: 12,
+  fontWeight: FontWeight.w500,
+  height: 16 / 12,
+);
+final TextStyle _labelSm = AppTextStyles.caption.copyWith(
+  fontSize: 11,
+  fontWeight: FontWeight.w500,
+  height: 14 / 11,
+);
 
 const double _headerHeight = 64;
-const double _navHeight = 64;
+
 const double _gutter = 16;
 
 // Tailwind shadow-sm
@@ -52,9 +64,12 @@ class SessionsDashboardPage extends StatefulWidget {
 }
 
 class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
-  static const String _mayaImage = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCoeRcz4XWZyASuOSxPKzIAwJCxd33kuVc-zGPxpxZNxBhMwLquQiFHc6TUSKwj5TSSkwnMdaBokzQslKRgA0oUTkVUN9Q2hX4rtacWJQ3bNhtjuW-yl31r2yPYsNDu69Rs3OuWhgI6TDYhNKehMwnH4qMUyad6gOTt2cZB2zq1ssEQlOUSkP8eJitnQx56hoAtUcl4shHUt-i3dCd8hk3c_3cxSntlQTWZshi71TIKBGgjKYZCcC31Yw';
-  static const String _alexImage = 'https://lh3.googleusercontent.com/aida-public/AB6AXuAXZetKvEYWYB7tNCVZzXCtvGoriq7bNjwv7QThlcao8AgQ_UcFXb8LtsTNnHsPf020vJnAD_B125Mq5ex6G0246x8fV2L7SmGb3B-1mPeWp22B83JikJvuDrB38OfE6IUPpRXtY69C24AZWR1Xh8PnrTdYxCPFjVNHvBMhxF6omHg0b8etxZufW0TokpuFUpKN2nHfuq84w9XM1-wSwfbMoj0KML2raQSi4BzMN8iHDkQTfZCZwwGgMA';
-  static const String _marcusImage = 'https://lh3.googleusercontent.com/aida-public/AB6AXuAsOQvPuBMDdmc6XggtB9XZIUDEVpvrdCxFxmbBMWynlfraGu4RJyR7XKcqWA1vq1DeDA_9o1eTU8ZWb7XVL3waEqoJn7NhjMe6-maHVHTMygZAIZoJbcz5gelv-acQTiwO_bHVXzza2988oUoXrdsC2SH7zHhNjXKPqu4U4iFklG_KIGIRbA0lOREE5wxeSQ-RS11_XqAAcmLhdvII6Hf6lsojtQ9IDw1lz6UFtpZLLXER0Fom3W87QA';
+  static const String _mayaImage =
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuCoeRcz4XWZyASuOSxPKzIAwJCxd33kuVc-zGPxpxZNxBhMwLquQiFHc6TUSKwj5TSSkwnMdaBokzQslKRgA0oUTkVUN9Q2hX4rtacWJQ3bNhtjuW-yl31r2yPYsNDu69Rs3OuWhgI6TDYhNKehMwnH4qMUyad6gOTt2cZB2zq1ssEQlOUSkP8eJitnQx56hoAtUcl4shHUt-i3dCd8hk3c_3cxSntlQTWZshi71TIKBGgjKYZCcC31Yw';
+  static const String _alexImage =
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuAXZetKvEYWYB7tNCVZzXCtvGoriq7bNjwv7QThlcao8AgQ_UcFXb8LtsTNnHsPf020vJnAD_B125Mq5ex6G0246x8fV2L7SmGb3B-1mPeWp22B83JikJvuDrB38OfE6IUPpRXtY69C24AZWR1Xh8PnrTdYxCPFjVNHvBMhxF6omHg0b8etxZufW0TokpuFUpKN2nHfuq84w9XM1-wSwfbMoj0KML2raQSi4BzMN8iHDkQTfZCZwwGgMA';
+  static const String _marcusImage =
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuAsOQvPuBMDdmc6XggtB9XZIUDEVpvrdCxFxmbBMWynlfraGu4RJyR7XKcqWA1vq1DeDA_9o1eTU8ZWb7XVL3waEqoJn7NhjMe6-maHVHTMygZAIZoJbcz5gelv-acQTiwO_bHVXzza2988oUoXrdsC2SH7zHhNjXKPqu4U4iFklG_KIGIRbA0lOREE5wxeSQ-RS11_XqAAcmLhdvII6Hf6lsojtQ9IDw1lz6UFtpZLLXER0Fom3W87QA';
 
   _SessionTab _tab = _SessionTab.upcoming;
 
@@ -94,7 +109,6 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
             ),
           ),
           const Positioned(top: 0, left: 0, right: 0, child: _Header()),
-          const Positioned(bottom: 0, left: 0, right: 0, child: _BottomNav()),
         ],
       ),
     );
@@ -175,8 +189,11 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                         shape: BoxShape.circle,
                         boxShadow: _shadowSm,
                       ),
-                      child: const Icon(Icons.videocam_outlined,
-                          size: 20, color: Colors.white),
+                      child: const Icon(
+                        Icons.videocam_outlined,
+                        size: 20,
+                        color: Colors.white,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -209,18 +226,25 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                   color: AppColors.primary,
                   radius: BorderRadius.circular(9999),
                   shadows: _shadowSm,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  // TODO: open the meeting link.
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+
                   onTap: () {},
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Join',
-                          style: _labelMd.copyWith(color: Colors.white)),
+                      Text(
+                        'Join',
+                        style: _labelMd.copyWith(color: Colors.white),
+                      ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.open_in_new,
-                          size: 14, color: Colors.white),
+                      const Icon(
+                        Icons.open_in_new,
+                        size: 14,
+                        color: Colors.white,
+                      ),
                     ],
                   ),
                 ),
@@ -470,8 +494,11 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
               shape: BoxShape.circle,
               boxShadow: _shadowSm,
             ),
-            child: const Icon(Icons.history_edu_outlined,
-                size: 40, color: AppColors.primary),
+            child: const Icon(
+              Icons.history_edu_outlined,
+              size: 40,
+              color: AppColors.primary,
+            ),
           ),
           Text('No past sessions yet', style: _headlineMd),
           ConstrainedBox(
@@ -492,8 +519,10 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                   color: AppColors.primary,
                   radius: BorderRadius.circular(12),
                   shadows: _shadowSm,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   // TODO: navigate to Find Tutors.
                   onTap: () {},
                   child: Row(
@@ -502,8 +531,10 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                     children: [
                       const Icon(Icons.search, size: 20, color: Colors.white),
                       const SizedBox(width: 8),
-                      Text('Find a Tutor',
-                          style: _labelLg.copyWith(color: Colors.white)),
+                      Text(
+                        'Find a Tutor',
+                        style: _labelLg.copyWith(color: Colors.white),
+                      ),
                     ],
                   ),
                 ),
@@ -539,28 +570,37 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.preview_outlined,
-                          size: 20, color: AppColors.primary),
+                      const Icon(
+                        Icons.preview_outlined,
+                        size: 20,
+                        color: AppColors.primary,
+                      ),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text('Empty Tab Playground',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _labelLg),
+                        child: Text(
+                          'Empty Tab Playground',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _labelLg,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: _surfaceContainer,
                     borderRadius: BorderRadius.circular(9999),
                   ),
-                  child: Text('Interactive Preview',
-                      style: _labelSm.copyWith(color: _textMuted)),
+                  child: Text(
+                    'Interactive Preview',
+                    style: _labelSm.copyWith(color: _textMuted),
+                  ),
                 ),
               ],
             ),
@@ -584,8 +624,11 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                       color: AppColors.primaryLight,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.school_outlined,
-                        size: 24, color: AppColors.primary),
+                    child: const Icon(
+                      Icons.school_outlined,
+                      size: 24,
+                      color: AppColors.primary,
+                    ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -615,11 +658,15 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                       radius: BorderRadius.circular(8),
                       shadows: _shadowSm,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       // TODO: navigate to Find Tutors.
                       onTap: () {},
-                      child: Text('Browse',
-                          style: _labelSm.copyWith(color: Colors.white)),
+                      child: Text(
+                        'Browse',
+                        style: _labelSm.copyWith(color: Colors.white),
+                      ),
                     ),
                   ),
                 ],
@@ -682,7 +729,9 @@ class _Header extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: _accentFixed,
                               borderRadius: BorderRadius.circular(9999),
@@ -690,12 +739,18 @@ class _Header extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.token_outlined,
-                                    size: 16, color: _accentDark),
+                                const Icon(
+                                  Icons.token_outlined,
+                                  size: 16,
+                                  color: _accentDark,
+                                ),
                                 const SizedBox(width: 6),
-                                Text('30 pts',
-                                    style: _labelMd.copyWith(
-                                        color: _onAccentFixed)),
+                                Text(
+                                  '30 pts',
+                                  style: _labelMd.copyWith(
+                                    color: _onAccentFixed,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -707,8 +762,11 @@ class _Header extends StatelessWidget {
                             child: const SizedBox(
                               width: 44,
                               height: 44,
-                              child: Icon(Icons.notifications_outlined,
-                                  size: 22, color: _textMuted),
+                              child: Icon(
+                                Icons.notifications_outlined,
+                                size: 22,
+                                color: _textMuted,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -719,8 +777,11 @@ class _Header extends StatelessWidget {
                               color: AppColors.primary,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.person,
-                                size: 18, color: Colors.white),
+                            child: const Icon(
+                              Icons.person,
+                              size: 18,
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),
@@ -728,101 +789,6 @@ class _Header extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Fixed bottom navigation: 64dp, translucent surface + blur.
-class _BottomNav extends StatelessWidget {
-  const _BottomNav();
-
-  @override
-  Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
-
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0D000000),
-            offset: Offset(0, -1),
-            blurRadius: 12,
-          ),
-        ],
-      ),
-      child: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Material(
-            color: AppColors.background.withValues(alpha: 0.85),
-            child: Padding(
-              padding: EdgeInsets.only(bottom: bottom),
-              child: const SizedBox(
-                height: _navHeight,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    children: [
-                      // TODO: wire these to your navigation.
-                      _NavItem(
-                          icon: Icons.home_outlined, label: 'Home'),
-                      _NavItem(icon: Icons.search, label: 'Find Tutors'),
-                      _NavItem(
-                        icon: Icons.event_available_outlined,
-                        label: 'Sessions',
-                        active: true,
-                      ),
-                      _NavItem(
-                        icon: Icons.account_circle_outlined,
-                        label: 'Profile',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool active;
-  final VoidCallback? onTap;
-
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    this.active = false,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : _textMuted;
-
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 24, color: color),
-                const SizedBox(height: 2),
-                Text(label, style: _labelSm.copyWith(color: color)),
-              ],
             ),
           ),
         ),
@@ -907,8 +873,11 @@ class _SessionCard extends StatelessWidget {
                                   width: 48,
                                   height: 48,
                                   color: AppColors.surfaceLight,
-                                  child: const Icon(Icons.person,
-                                      size: 24, color: AppColors.primary),
+                                  child: const Icon(
+                                    Icons.person,
+                                    size: 24,
+                                    color: AppColors.primary,
+                                  ),
                                 ),
                               ),
                             ),
@@ -942,10 +911,12 @@ class _SessionCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _titleMd),
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _titleMd,
+                          ),
                           Text(
                             subtitle,
                             maxLines: 1,
@@ -1208,14 +1179,18 @@ class _TabButton extends StatelessWidget {
                 if (badge != null) ...[
                   const SizedBox(width: 6),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
                       color: badgeColor,
                       borderRadius: BorderRadius.circular(9999),
                     ),
-                    child: Text(badge!,
-                        style: _labelSm.copyWith(color: badgeTextColor)),
+                    child: Text(
+                      badge!,
+                      style: _labelSm.copyWith(color: badgeTextColor),
+                    ),
                   ),
                 ],
               ],
