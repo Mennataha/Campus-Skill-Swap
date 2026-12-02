@@ -3,19 +3,126 @@ import 'package:flutter/material.dart';
 import '../../../core/screens/app_shell.dart';
 import '../../../core/screens/points_wallet_screen.dart';
 import '../../../core/theme/app_colors.dart';
+import '../data/find_tutors_mock_data.dart';
 import '../data/home_mock_data.dart';
+import '../data/tutors_repository.dart';
 import '../widgets/home_widgets.dart';
 import 'tutor_profile_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  void _goToTab(BuildContext context, int tab) {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<TutorListItem> _items = const [];
+  List<Tutor> _recommended = const [];
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecommended();
+  }
+
+  /// Recommended Tutors بتيجي من الـ Repository (أعلى 3 تقييمًا).
+  /// باقي الـ Home (النقاط والجلسة والتصنيفات) لسه Mock لأنها مسؤولية
+  /// أجزاء تانية (Points / Sessions).
+  Future<void> _loadRecommended() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final items = List<TutorListItem>.of(await tutorsRepository.getTutors())
+        ..sort((a, b) => b.rating.compareTo(a.rating));
+      final top = items.take(3).toList();
+      if (!mounted) return;
+      setState(() {
+        _items = top;
+        _recommended = top.map(_toHomeTutor).toList();
+        _loading = false;
+      });
+    } catch (e) {
+      debugPrint('Failed to load recommended tutors: $e');
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+      });
+    }
+  }
+
+  Tutor _toHomeTutor(TutorListItem t) {
+    return Tutor(
+      name: t.name,
+      major: t.major,
+      skill: t.skills.take(2).join(' & '),
+      rating: t.rating,
+      reviewsCount: t.reviewsCount,
+      pricePerHour: t.pricePerHour,
+      imageUrl: t.imageUrl,
+    );
+  }
+
+  void _goToTab(int tab) {
     AppShell.of(context)?.goToTab(tab);
   }
 
-  void _open(BuildContext context, Widget page) {
+  void _open(Widget page) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  void _bookTutor(Tutor tutor) {
+    final matches = _items.where((i) => i.name == tutor.name);
+    if (matches.isEmpty) return;
+    _open(TutorProfileScreen(tutorId: matches.first.id));
+  }
+
+  Widget _buildRecommended() {
+    if (_loading || _failed || _recommended.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'Recommended Tutors'),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 120,
+            child: Center(
+              child: _loading
+                  ? const CircularProgressIndicator(color: AppColors.primary)
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _failed
+                              ? 'Couldn’t load tutors.'
+                              : 'No tutors available yet.',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        if (_failed)
+                          TextButton(
+                            onPressed: _loadRecommended,
+                            child: const Text('Try again'),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      );
+    }
+    return RecommendedTutorsSection(
+      tutors: _recommended,
+      onExplore: () => _goToTab(AppTab.findTutors),
+      onBook: _bookTutor,
+    );
   }
 
   @override
@@ -28,7 +135,7 @@ class HomeScreen extends StatelessWidget {
           children: [
             HomeHeader(
               points: HomeMockData.pointsBalance,
-              onProfileTap: () => _goToTab(context, AppTab.profile),
+              onProfileTap: () => _goToTab(AppTab.profile),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -40,35 +147,27 @@ class HomeScreen extends StatelessWidget {
                       points: HomeMockData.pointsBalance,
                       pointsPerHour: HomeMockData.pointsPerTeachingHour,
                       levelLabel: HomeMockData.scholarLevel,
-                      onWalletTap: () =>
-                          _open(context, const PointsWalletScreen()),
+                      onWalletTap: () => _open(const PointsWalletScreen()),
                     ),
                     const SizedBox(height: 20),
                     UpcomingSessionSection(
                       session: HomeMockData.upcomingSession,
                       totalCount: HomeMockData.totalSessionsLabel,
-                      onSeeAll: () => _goToTab(context, AppTab.sessions),
-                      onViewDetails: () => _goToTab(context, AppTab.sessions),
+                      onSeeAll: () => _goToTab(AppTab.sessions),
+                      onViewDetails: () => _goToTab(AppTab.sessions),
                     ),
                     const SizedBox(height: 20),
-                    RecommendedTutorsSection(
-                      tutors: HomeMockData.tutors,
-                      onExplore: () => _goToTab(context, AppTab.findTutors),
-                      // لحد ما نربط Firestore، بروفايل المدرّس الوحيد المتاح
-                      // هو الـ Mock (Marcus).
-                      onBook: (_) => _open(context, const TutorProfileScreen()),
-                    ),
+                    _buildRecommended(),
                     const SizedBox(height: 20),
                     BrowseBySkillSection(
                       categories: HomeMockData.skillCategories,
-                      onCategoryTap: (_) =>
-                          _goToTab(context, AppTab.findTutors),
+                      onCategoryTap: (_) => _goToTab(AppTab.findTutors),
                     ),
                     const SizedBox(height: 20),
                     OfferHelpBanner(
                       title: HomeMockData.offerTitle,
                       subtitle: HomeMockData.offerSubtitle,
-                      onOfferHelp: () => _goToTab(context, AppTab.profile),
+                      onOfferHelp: () => _goToTab(AppTab.profile),
                     ),
                   ],
                 ),

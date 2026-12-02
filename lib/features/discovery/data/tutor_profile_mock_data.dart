@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// بيانات تجريبية لشاشة Tutor Profile - هتتبدل ببيانات حقيقية من Firebase/API بعدين.
+import 'tutor_icons.dart';
+
+// بيانات شاشة Tutor Profile: الـ Models (بتتبني من Firestore) + Mock Data احتياطية.
 
 class TutorSkill {
   final String name;
@@ -12,6 +14,14 @@ class TutorSkill {
     required this.icon,
     this.isExpert = false,
   });
+
+  factory TutorSkill.fromMap(Map<String, dynamic> map) {
+    return TutorSkill(
+      name: map['name'] as String? ?? '',
+      icon: TutorIcons.fromKey(map['iconKey'] as String?),
+      isExpert: map['isExpert'] as bool? ?? false,
+    );
+  }
 }
 
 class AvailabilitySlot {
@@ -26,6 +36,15 @@ class AvailabilitySlot {
     required this.icon,
     this.isAvailable = true,
   });
+
+  factory AvailabilitySlot.fromMap(Map<String, dynamic> map) {
+    return AvailabilitySlot(
+      day: map['day'] as String? ?? '',
+      time: map['time'] as String? ?? '',
+      icon: TutorIcons.fromKey(map['iconKey'] as String?),
+      isAvailable: map['isAvailable'] as bool? ?? true,
+    );
+  }
 }
 
 class StudentReview {
@@ -44,9 +63,21 @@ class StudentReview {
     required this.comment,
     this.imageUrl,
   });
+
+  factory StudentReview.fromMap(Map<String, dynamic> map) {
+    return StudentReview(
+      name: map['name'] as String? ?? '',
+      subtitle: map['subtitle'] as String? ?? '',
+      stars: (map['stars'] as num?)?.toInt() ?? 5,
+      timeAgo: map['timeAgo'] as String? ?? '',
+      comment: map['comment'] as String? ?? '',
+      imageUrl: map['imageUrl'] as String?,
+    );
+  }
 }
 
 class TutorProfileData {
+  final String id;
   final String name;
   final String university;
   final String major;
@@ -65,6 +96,7 @@ class TutorProfileData {
   final String? imageUrl;
 
   const TutorProfileData({
+    required this.id,
     required this.name,
     required this.university,
     required this.major,
@@ -83,6 +115,38 @@ class TutorProfileData {
     this.imageUrl,
   });
 
+  /// بيبني البروفايل من Document في `tutors` + الريفيوهات (من Sub-collection).
+  factory TutorProfileData.fromMap(
+    String id,
+    Map<String, dynamic> map, {
+    List<StudentReview> reviews = const [],
+  }) {
+    List<T> parseList<T>(String key, T Function(Map<String, dynamic>) build) {
+      final raw = map[key] as List<dynamic>? ?? const [];
+      return raw.map((e) => build(e as Map<String, dynamic>)).toList();
+    }
+
+    return TutorProfileData(
+      id: id,
+      name: map['name'] as String? ?? '',
+      university: map['university'] as String? ?? '',
+      major: map['major'] as String? ?? '',
+      verifiedLabel: map['verifiedLabel'] as String? ?? '',
+      rating: (map['rating'] as num?)?.toDouble() ?? 0,
+      reviewsCount: (map['reviewsCount'] as num?)?.toInt() ?? 0,
+      hoursTaught: (map['hoursTaught'] as num?)?.toInt() ?? 0,
+      aboutBadge: map['aboutBadge'] as String? ?? '',
+      about: map['about'] as String? ?? '',
+      skills: parseList('skills', TutorSkill.fromMap),
+      timezone: map['timezone'] as String? ?? '',
+      responseNote: map['responseNote'] as String? ?? '',
+      availability: parseList('availability', AvailabilitySlot.fromMap),
+      reviews: reviews,
+      pricePerHour: (map['pricePerHour'] as num?)?.toInt() ?? 0,
+      imageUrl: map['imageUrl'] as String?,
+    );
+  }
+
   String get subtitle => '$university • $major';
   String get firstName => name.split(' ').first;
 }
@@ -90,7 +154,9 @@ class TutorProfileData {
 class TutorProfileMockData {
   TutorProfileMockData._();
 
+  // Mock احتياطي (بيستخدمه MockTutorsRepository لو useMockData = true)
   static const TutorProfileData marcus = TutorProfileData(
+    id: 'marcus-vance',
     name: 'Marcus Vance',
     university: 'Stanford University',
     major: "Computer Science '25",
@@ -102,7 +168,7 @@ class TutorProfileMockData {
     about:
         "Hey! I'm a junior majoring in CS. I've been a TA for CS106B and love "
         'helping students debug tricky pointers, master algorithmic thinking, '
-        'and build confidence in Python and C++. Let\'s connect and ace your '
+        "and build confidence in Python and C++. Let's connect and ace your "
         'midterms!',
     skills: [
       TutorSkill(name: 'Python', icon: Icons.terminal_rounded, isExpert: true),
