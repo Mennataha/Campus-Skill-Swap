@@ -6,6 +6,7 @@ import 'package:skillswap/core/widgets/custom_card.dart';
 import 'package:skillswap/models/user_profile_model.dart';
 import 'package:skillswap/screens/edit_profile_screen.dart';
 import 'package:skillswap/screens/login_screen.dart';
+import 'package:skillswap/core/screens/points_wallet_screen.dart';
 
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key, this.profile = UserProfile.sample});
@@ -58,10 +59,15 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             child: Row(
               spacing: 4,
               children: [
-                const Icon(Icons.toll_rounded,
-                    size: 16, color: AppColors.warning),
-                Text('${_profile.pointsBalance} pts',
-                    style: AppTextStyles.label),
+                const Icon(
+                  Icons.toll_rounded,
+                  size: 16,
+                  color: AppColors.warning,
+                ),
+                Text(
+                  '${_profile.pointsBalance} pts',
+                  style: AppTextStyles.label,
+                ),
               ],
             ),
           ),
@@ -80,11 +86,17 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 children: [
                   Expanded(
                     child: _buildStat(
-                        Icons.star_rounded, ratingText, 'Tutor rating'),
+                      Icons.star_rounded,
+                      ratingText,
+                      'Tutor rating',
+                    ),
                   ),
                   Expanded(
-                    child: _buildStat(Icons.rate_review_outlined,
-                        '${_profile.ratingCount}', 'Reviews'),
+                    child: _buildStat(
+                      Icons.rate_review_outlined,
+                      '${_profile.ratingCount}',
+                      'Reviews',
+                    ),
                   ),
                 ],
               ),
@@ -92,12 +104,18 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 spacing: 12,
                 children: [
                   Expanded(
-                    child: _buildStat(Icons.toll_rounded,
-                        '${_profile.pointsBalance} pts', 'Balance'),
+                    child: _buildStat(
+                      Icons.toll_rounded,
+                      '${_profile.pointsBalance} pts',
+                      'Balance',
+                    ),
                   ),
                   Expanded(
-                    child: _buildStat(Icons.school_outlined,
-                        '${_profile.teachSkills.length}', 'Skills taught'),
+                    child: _buildStat(
+                      Icons.school_outlined,
+                      '${_profile.teachSkills.length}',
+                      'Skills taught',
+                    ),
                   ),
                 ],
               ),
@@ -116,7 +134,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (_) => const LoginScreen()),
-                        (route) => false,
+                    (route) => false,
                   );
                 },
                 icon: const Icon(Icons.logout, color: AppColors.error),
@@ -146,12 +164,16 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               CircleAvatar(
                 radius: 36,
                 backgroundColor: AppColors.surfaceLight,
-                backgroundImage:
-                hasPhoto ? NetworkImage(_profile.photoUrl) : null,
+                backgroundImage: hasPhoto
+                    ? NetworkImage(_profile.photoUrl)
+                    : null,
                 child: hasPhoto
                     ? null
-                    : const Icon(Icons.person,
-                    size: 40, color: AppColors.primary),
+                    : const Icon(
+                        Icons.person,
+                        size: 40,
+                        color: AppColors.primary,
+                      ),
               ),
               Expanded(
                 child: Column(
@@ -161,8 +183,9 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                     Text(_profile.university, style: AppTextStyles.bodyMedium),
                     Text(
                       _profile.major,
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.primary),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -210,6 +233,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const PointsWalletScreen()),
+          );
           // TODO: open the points wallet screen (screen 12).
         },
         child: Padding(
@@ -227,8 +254,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Points wallet', style: AppTextStyles.heading3),
-                    Text('${_profile.pointsBalance} points available',
-                        style: AppTextStyles.bodyMedium),
+                    Text(
+                      '${_profile.pointsBalance} points available',
+                      style: AppTextStyles.bodyMedium,
+                    ),
                   ],
                 ),
               ),
@@ -256,15 +285,16 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               children: skills
                   .map(
                     (skill) => Chip(
-                  label: Text(
-                    skill,
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.primaryDark),
-                  ),
-                  backgroundColor: AppColors.surfaceLight,
-                  side: BorderSide.none,
-                ),
-              )
+                      label: Text(
+                        skill,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                      backgroundColor: AppColors.surfaceLight,
+                      side: BorderSide.none,
+                    ),
+                  )
                   .toList(),
             ),
         ],
@@ -285,7 +315,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(
               _days.length,
-                  (i) => CircleAvatar(
+              (i) => CircleAvatar(
                 radius: 18,
                 backgroundColor: availableDays.contains(i)
                     ? AppColors.primary

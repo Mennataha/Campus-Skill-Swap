@@ -4,7 +4,8 @@ import 'package:skillswap/core/theme/app_text_styles.dart';
 import 'package:skillswap/core/widgets/custom_button.dart';
 import 'package:skillswap/core/widgets/custom_card.dart';
 import 'package:skillswap/models/user_profile_model.dart';
-import 'package:skillswap/screens/my_profile_screen.dart';
+
+import 'package:skillswap/core/screens/app_shell.dart';
 
 /// What the screen returns when it is opened from Edit profile.
 typedef SkillsResult = ({List<String> teach, List<String> learn});
@@ -31,10 +32,12 @@ class SkillsSetupScreen extends StatefulWidget {
 class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
   final TextEditingController _teachController = TextEditingController();
   final TextEditingController _learnController = TextEditingController();
-  late final List<String> _teachSkills =
-  List<String>.of(widget.initialTeachSkills);
-  late final List<String> _learnSkills =
-  List<String>.of(widget.initialLearnSkills);
+  late final List<String> _teachSkills = List<String>.of(
+    widget.initialTeachSkills,
+  );
+  late final List<String> _learnSkills = List<String>.of(
+    widget.initialLearnSkills,
+  );
 
   // Temporary list. Later this can come from the skills collection.
   final List<String> _suggestions = const [
@@ -54,10 +57,10 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
   }
 
   void _addSkill(
-      List<String> skills,
-      TextEditingController controller, [
-        String? value,
-      ]) {
+    List<String> skills,
+    TextEditingController controller, [
+    String? value,
+  ]) {
     final String skill = (value ?? controller.text).trim();
     if (skill.isEmpty || skills.contains(skill)) return;
     setState(() {
@@ -67,7 +70,6 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
   }
 
   void _finish() {
-    // TODO: save both skill lists to Firestore here.
     final List<String> teach = List<String>.of(_teachSkills);
     final List<String> learn = List<String>.of(_learnSkills);
 
@@ -77,21 +79,23 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
       return;
     }
 
-    // First-time setup: open the profile with the chosen skills.
-    // The sample profile is a stand-in until the real user is loaded.
+    // First-time setup: open the main app with the chosen skills.
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
-        builder: (_) => MyProfileScreen(
+        builder: (_) => AppShell(
           profile: UserProfile.sample.copyWith(
             teachSkills: teach,
             learnSkills: learn,
           ),
         ),
       ),
-          (route) => false,
+      (route) => false,
     );
   }
+
+  // First-time setup: open the profile with the chosen skills.
+  // The sample profile is a stand-in until the real user is loaded.
 
   @override
   Widget build(BuildContext context) {
@@ -118,8 +122,10 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('Step 2 of 2: Set up your profile',
-                      style: AppTextStyles.bodySmall),
+                  child: Text(
+                    'Step 2 of 2: Set up your profile',
+                    style: AppTextStyles.bodySmall,
+                  ),
                 ),
                 _buildWelcomeGift(),
               ],
@@ -190,7 +196,9 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.accent,
                         borderRadius: BorderRadius.circular(20),
@@ -225,8 +233,9 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
     required TextEditingController controller,
     required List<String> skills,
   }) {
-    final List<String> availableSuggestions =
-    _suggestions.where((s) => !skills.contains(s)).toList();
+    final List<String> availableSuggestions = _suggestions
+        .where((s) => !skills.contains(s))
+        .toList();
 
     return CustomCard(
       child: Column(
@@ -263,8 +272,10 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
                 onPressed: () => _addSkill(skills, controller),
-                icon: const Icon(Icons.add_circle_outline,
-                    color: AppColors.primary),
+                icon: const Icon(
+                  Icons.add_circle_outline,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ),
@@ -275,17 +286,18 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
               children: skills
                   .map(
                     (skill) => Chip(
-                  label: Text(
-                    skill,
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.primaryDark),
-                  ),
-                  backgroundColor: AppColors.surfaceLight,
-                  side: BorderSide.none,
-                  deleteIcon: const Icon(Icons.close, size: 16),
-                  onDeleted: () => setState(() => skills.remove(skill)),
-                ),
-              )
+                      label: Text(
+                        skill,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                      backgroundColor: AppColors.surfaceLight,
+                      side: BorderSide.none,
+                      deleteIcon: const Icon(Icons.close, size: 16),
+                      onDeleted: () => setState(() => skills.remove(skill)),
+                    ),
+                  )
                   .toList(),
             ),
           if (availableSuggestions.isNotEmpty) ...[
@@ -296,12 +308,12 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
               children: availableSuggestions
                   .map(
                     (s) => ActionChip(
-                  label: Text('+ $s', style: AppTextStyles.bodySmall),
-                  backgroundColor: AppColors.background,
-                  side: const BorderSide(color: AppColors.border),
-                  onPressed: () => _addSkill(skills, controller, s),
-                ),
-              )
+                      label: Text('+ $s', style: AppTextStyles.bodySmall),
+                      backgroundColor: AppColors.background,
+                      side: const BorderSide(color: AppColors.border),
+                      onPressed: () => _addSkill(skills, controller, s),
+                    ),
+                  )
                   .toList(),
             ),
           ],
@@ -328,8 +340,10 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('1 hour taught = 2 points earned',
-                    style: AppTextStyles.label),
+                Text(
+                  '1 hour taught = 2 points earned',
+                  style: AppTextStyles.label,
+                ),
                 Text(
                   'No real money required. Build connections while mastering your major.',
                   style: AppTextStyles.bodySmall,

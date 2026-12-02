@@ -3,8 +3,9 @@ import 'package:skillswap/core/theme/app_colors.dart';
 import 'package:skillswap/core/theme/app_text_styles.dart';
 import 'package:skillswap/core/widgets/custom_button.dart';
 import 'package:skillswap/core/widgets/custom_text_field.dart';
-import 'package:skillswap/screens/my_profile_screen.dart';
+//import 'package:skillswap/screens/my_profile_screen.dart';
 import 'package:skillswap/screens/signup_screen.dart';
+import 'package:skillswap/core/screens/app_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -26,12 +27,20 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _login() {
-    // TODO: sign in with Firebase Auth using the two controllers above.
+  /*void _login() {
+
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const MyProfileScreen()),
           (route) => false,
+    );
+  }*/
+  void _login() {
+    // TODO: sign in with Firebase Auth using the two controllers above.
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const AppShell()),
+      (route) => false,
     );
   }
 
@@ -72,13 +81,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   spacing: 6,
                   children: [
                     Text('Welcome back!', style: AppTextStyles.heading1),
-                    const Icon(Icons.auto_awesome,
-                        size: 16, color: AppColors.accent),
+                    const Icon(
+                      Icons.auto_awesome,
+                      size: 16,
+                      color: AppColors.accent,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 5),
-                Text('Log in to pick up where you left off',
-                    style: AppTextStyles.bodyMedium),
+                Text(
+                  'Log in to pick up where you left off',
+                  style: AppTextStyles.bodyMedium,
+                ),
                 const SizedBox(height: 25),
                 Card(
                   child: Padding(
@@ -91,22 +105,29 @@ class _LoginScreenState extends State<LoginScreen> {
                           hint: 'name@university.edu',
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
-                          prefixIcon: const Icon(Icons.email_outlined,
-                              color: AppColors.primaryDark),
+                          prefixIcon: const Icon(
+                            Icons.email_outlined,
+                            color: AppColors.primaryDark,
+                          ),
                         ),
                         CustomTextField(
                           label: 'Password',
                           hint: 'Enter your password',
                           controller: _passwordController,
                           obscureText: _obscurePassword,
-                          prefixIcon: const Icon(Icons.lock_outline_rounded,
-                              color: AppColors.primaryDark),
+                          prefixIcon: const Icon(
+                            Icons.lock_outline_rounded,
+                            color: AppColors.primaryDark,
+                          ),
                           suffixIcon: IconButton(
                             onPressed: () => setState(
-                                    () => _obscurePassword = !_obscurePassword),
-                            icon: Icon(_obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined),
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                            ),
                           ),
                         ),
                         Row(
@@ -114,8 +135,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             Checkbox(
                               value: _rememberMe,
                               activeColor: AppColors.primary,
-                              onChanged: (bool? newValue) =>
-                                  setState(() => _rememberMe = newValue ?? false),
+                              onChanged: (bool? newValue) => setState(
+                                () => _rememberMe = newValue ?? false,
+                              ),
                             ),
                             Expanded(
                               child: Text(
@@ -134,8 +156,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               child: Text(
                                 'Forgot password?',
-                                style: AppTextStyles.label
-                                    .copyWith(color: AppColors.primary),
+                                style: AppTextStyles.label.copyWith(
+                                  color: AppColors.primary,
+                                ),
                               ),
                             ),
                           ],
@@ -150,21 +173,30 @@ class _LoginScreenState extends State<LoginScreen> {
                           spacing: 12,
                           children: [
                             const Expanded(
-                                child: Divider(
-                                    color: AppColors.border, thickness: 1)),
+                              child: Divider(
+                                color: AppColors.border,
+                                thickness: 1,
+                              ),
+                            ),
                             Text(
                               'OR CONTINUE WITH',
-                              style: AppTextStyles.caption
-                                  .copyWith(letterSpacing: 1),
+                              style: AppTextStyles.caption.copyWith(
+                                letterSpacing: 1,
+                              ),
                             ),
                             const Expanded(
-                                child: Divider(
-                                    color: AppColors.border, thickness: 1)),
+                              child: Divider(
+                                color: AppColors.border,
+                                thickness: 1,
+                              ),
+                            ),
                           ],
                         ),
                         CustomButton(
-                          leading: Image.asset('assets/images/google_logo.png',
-                              height: 20),
+                          leading: Image.asset(
+                            'assets/images/google_logo.png',
+                            height: 20,
+                          ),
                           label: 'Continue with Google',
                           onPressed: () {},
                           variant: CustomButtonVariant.secondary,
@@ -181,8 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextButton(
                       onPressed: () => Navigator.push(
                         context,
-                        MaterialPageRoute(
-                            builder: (_) => const SignUpScreen()),
+                        MaterialPageRoute(builder: (_) => const SignUpScreen()),
                       ),
                       child: Text(
                         'Sign up',
