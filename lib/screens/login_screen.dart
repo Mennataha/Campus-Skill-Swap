@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:skillswap/core/theme/app_colors.dart';
 import 'package:skillswap/core/theme/app_text_styles.dart';
@@ -6,6 +7,9 @@ import 'package:skillswap/core/widgets/custom_text_field.dart';
 //import 'package:skillswap/screens/my_profile_screen.dart';
 import 'package:skillswap/screens/signup_screen.dart';
 import 'package:skillswap/core/screens/app_shell.dart';
+import 'package:skillswap/services/auth_service.dart';
+import 'package:skillswap/services/user_service.dart';
+import 'package:skillswap/screens/skills_setup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +21,11 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+
+  final UserService _userService = UserService();
+  final AuthService _authService = AuthService();
+  bool _isLoading = false;
+
   bool _rememberMe = false;
   bool _obscurePassword = true;
 
@@ -27,22 +36,124 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /*void _login() {
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const MyProfileScreen()),
-          (route) => false,
-    );
-  }*/
-  void _login() {
-    // TODO: sign in with Firebase Auth using the two controllers above.
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const AppShell()),
-      (route) => false,
-    );
+  Future<void> _login() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    // Check that both fields are filled.
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email and password'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      // Sign in using Firebase Authentication.
+      await _authService.signIn(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+
+      // Navigate to the main application.
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const AppShell()),
+            (route) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      String message;
+
+      switch (e.code) {
+        case 'user-not-found':
+          message = 'No account found with this email.';
+          break;
+        case 'wrong-password':
+          message = 'Incorrect password.';
+          break;
+        case 'invalid-email':
+          message = 'Please enter a valid email address.';
+          break;
+        case 'invalid-credential':
+          message = 'Incorrect email or password.';
+          break;
+        default:
+          message = 'Login failed. Please try again.';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Something went wrong.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
+
+
+  Future<void> _loginWithGoogle() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // 1. Authenticate with Google and Firebase.
+      final credential = await _authService.signInWithGoogle();
+
+      // 2. Get the authenticated Firebase user.
+      final user = credential.user;
+
+      if (user == null) {
+        throw Exception('Google authentication failed.');
+      }
+
+      // 3. Check whether this user already has a Firestore profile.
+      final isNewUser = await _userService.createUserProfileIfMissing(
+        uid: user.uid,
+        name: user.displayName ?? 'New User',
+        email: user.email ?? '',
+      );
+
+      if (!mounted) return;
+
+      // 4. Navigate according to the user's status.
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => isNewUser
+              ? const SkillsSetupScreen()
+              : const AppShell(),
+        ),
+            (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Google sign-in failed: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -162,10 +273,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                         ),
                         CustomButton(
-                          label: 'Log In',
-                          onPressed: _login,
+                          label: _isLoading ? 'Logging in...' : 'Log In',
+                          onPressed: _isLoading ? null : _login,
                           variant: CustomButtonVariant.primary,
-                          trailingIcon: Icons.arrow_forward,
+                          trailingIcon: _isLoading ? null : Icons.arrow_forward,
                         ),
                         Row(
                           spacing: 12,
@@ -196,7 +307,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             height: 20,
                           ),
                           label: 'Continue with Google',
-                          onPressed: () {},
+                          onPressed: _isLoading ? null : _loginWithGoogle,
                           variant: CustomButtonVariant.secondary,
                         ),
                       ],
