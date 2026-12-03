@@ -10,6 +10,7 @@ class UserProfile {
   final String photoUrl;
   final List<String> teachSkills;
   final List<String> learnSkills;
+  final bool isSetupComplete;
 
   /// Day key to time ranges, for example {'mon': ['17:00-21:00']}.
   final Map<String, List<String>> availability;
@@ -32,6 +33,7 @@ class UserProfile {
     this.pointsBalance = 0,
     this.ratingAverage = 0,
     this.ratingCount = 0,
+    required this.isSetupComplete,
   });
 
   // ---------------------------------------------------------------------
@@ -122,24 +124,42 @@ class UserProfile {
       pointsBalance: pointsBalance ?? this.pointsBalance,
       ratingAverage: ratingAverage ?? this.ratingAverage,
       ratingCount: ratingCount ?? this.ratingCount,
+      isSetupComplete: this.isSetupComplete,
     );
   }
 
   /// Reads a Firestore document. [uid] is the document id.
   factory UserProfile.fromMap(String uid, Map<String, dynamic> map) {
+
+    final teachingInfo = map['teachingInfo'] is Map
+        ? Map<String, dynamic>.from(map['teachingInfo'])
+        : <String, dynamic>{};
+
+    final dynamic availabilityValue =
+        teachingInfo['availability'] ?? map['availability'];
+
     final Map<String, dynamic> rawAvailability =
-        (map['availability'] as Map<String, dynamic>?) ?? {};
+    availabilityValue is Map
+        ? Map<String, dynamic>.from(availabilityValue)
+        : <String, dynamic>{};
 
     return UserProfile(
       uid: uid,
-      fullName: (map['fullName'] as String?) ?? '',
+      isSetupComplete: map['isSetupComplete'] == true,
+      fullName: (map['name'] as String?) ??
+          (map['fullName'] as String?) ?? '',
       email: (map['email'] as String?) ?? '',
       university: (map['university'] as String?) ?? '',
       major: (map['major'] as String?) ?? '',
-      bio: (map['bio'] as String?) ?? '',
+      bio: (teachingInfo['about'] as String?) ??
+          (map['bio'] as String?) ?? '',
       photoUrl: (map['photoUrl'] as String?) ?? '',
-      teachSkills: List<String>.from((map['teachSkills'] as List?) ?? []),
-      learnSkills: List<String>.from((map['learnSkills'] as List?) ?? []),
+      teachSkills: List<String>.from(
+        (map['teachSkills'] as List?) ?? [],
+      ),
+      learnSkills: List<String>.from(
+        (map['learnSkills'] as List?) ?? [],
+      ),
       availability: rawAvailability.map(
             (key, value) => MapEntry(key, List<String>.from(value as List)),
       ),
@@ -152,18 +172,22 @@ class UserProfile {
   /// The fields a user may change when saving the profile.
   /// pointsBalance and the rating are left out on purpose: the database
   /// design says they are changed only by the points logic.
+
   Map<String, dynamic> toMap() {
     return {
-      'fullName': fullName,
+      'name': fullName,
       'university': university,
       'major': major,
-      'bio': bio,
       'photoUrl': photoUrl,
       'teachSkills': teachSkills,
       'learnSkills': learnSkills,
-      'availability': availability,
+      'teachingInfo': {
+        'about': bio,
+        'availability': availability,
+      },
     };
   }
+
 
   /// Fake data for building the screens before Firebase is connected.
   static const UserProfile sample = UserProfile(
@@ -184,5 +208,6 @@ class UserProfile {
     pointsBalance: 10,
     ratingAverage: 4.9,
     ratingCount: 18,
+    isSetupComplete: false,
   );
 }

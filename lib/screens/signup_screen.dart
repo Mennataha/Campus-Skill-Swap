@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:skillswap/core/theme/app_colors.dart';
 import 'package:skillswap/core/theme/app_text_styles.dart';
@@ -7,6 +8,7 @@ import 'package:skillswap/screens/login_screen.dart';
 import 'package:skillswap/screens/skills_setup_screen.dart';
 import 'package:skillswap/services/auth_service.dart';
 import 'package:skillswap/services/user_service.dart';
+import 'package:skillswap/core/screens/app_shell.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -56,7 +58,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return score;
   }
 
-  String get _strengthLabel => ['Weak', 'Weak', 'Fair', 'Good', 'Strong'][_strength];
+  String get _strengthLabel =>
+      ['Weak', 'Weak', 'Fair', 'Good', 'Strong'][_strength];
 
   Color get _strengthColor {
     if (_strength <= 1) return AppColors.error;
@@ -66,8 +69,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   bool get _passwordsMismatch =>
       _confirmController.text.isNotEmpty &&
-      _confirmController.text != _passwordController.text;
-
+          _confirmController.text != _passwordController.text;
 
   Future<void> _createAccount() async {
     final name = _nameController.text.trim();
@@ -102,9 +104,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
       // 3. Create the user's Firestore profile.
       await _userService.createUserProfile(
-          uid: uid,
-          email: email,
-          fullName: name
+        uid: uid,
+        email: email,
+        fullName: name,
       );
 
       if (!mounted) return;
@@ -131,6 +133,51 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
   }
 
+  Future<void> _signUpWithGoogle() async {
+    setState(() => _isLoading = true);
+
+    try {
+      final credential = await _authService.signInWithGoogle();
+
+      final user = credential.user;
+
+      if (user == null) {
+        throw Exception('Google authentication failed.');
+      }
+
+      // Create a Firestore profile only if one does not already exist.
+      await _userService.createUserProfileIfMissing(
+        uid: user.uid,
+        name: user.displayName ?? 'New User',
+        email: user.email ?? '',
+      );
+
+      // Retrieve the profile to check whether setup is complete.
+      final profile = await _userService.getUserProfile(user.uid);
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => profile == null || !profile.isSetupComplete
+              ? const SkillsSetupScreen()
+              : const AppShell(),
+        ),
+            (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Google sign-up failed: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -165,8 +212,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: 4),
               Text('Create your account', style: AppTextStyles.heading1),
               const SizedBox(height: 5),
-              Text('Join your campus peer learning community',
-                  style: AppTextStyles.bodyMedium),
+              Text(
+                'Join your campus peer learning community',
+                style: AppTextStyles.bodyMedium,
+              ),
               const SizedBox(height: 25),
               Card(
                 child: Padding(
@@ -178,16 +227,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         label: 'Full name',
                         hint: 'Your full name',
                         controller: _nameController,
-                        prefixIcon: const Icon(Icons.person_outline,
-                            color: AppColors.primaryDark),
+                        prefixIcon: const Icon(
+                          Icons.person_outline,
+                          color: AppColors.primaryDark,
+                        ),
                       ),
                       CustomTextField(
                         label: 'University email',
                         hint: 'name@university.edu',
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        prefixIcon: const Icon(Icons.email_outlined,
-                            color: AppColors.primaryDark),
+                        prefixIcon: const Icon(
+                          Icons.email_outlined,
+                          color: AppColors.primaryDark,
+                        ),
                       ),
                       Column(
                         spacing: 8,
@@ -197,14 +250,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             hint: 'Create a password',
                             controller: _passwordController,
                             obscureText: _obscurePassword,
-                            prefixIcon: const Icon(Icons.lock_outline_rounded,
-                                color: AppColors.primaryDark),
+                            prefixIcon: const Icon(
+                              Icons.lock_outline_rounded,
+                              color: AppColors.primaryDark,
+                            ),
                             suffixIcon: IconButton(
                               onPressed: () => setState(
-                                  () => _obscurePassword = !_obscurePassword),
-                              icon: Icon(_obscurePassword
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined),
+                                    () => _obscurePassword = !_obscurePassword,
+                              ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                              ),
                             ),
                           ),
                           if (_passwordController.text.isNotEmpty)
@@ -213,7 +271,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               children: [
                                 ...List.generate(
                                   4,
-                                  (i) => Expanded(
+                                      (i) => Expanded(
                                     child: Container(
                                       height: 4,
                                       decoration: BoxDecoration(
@@ -228,8 +286,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 const SizedBox(width: 4),
                                 Text(
                                   _strengthLabel,
-                                  style: AppTextStyles.caption
-                                      .copyWith(color: _strengthColor),
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: _strengthColor,
+                                  ),
                                 ),
                               ],
                             ),
@@ -244,34 +303,46 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             hint: 'Repeat your password',
                             controller: _confirmController,
                             obscureText: _obscureConfirm,
-                            prefixIcon: const Icon(Icons.lock_outline_rounded,
-                                color: AppColors.primaryDark),
+                            prefixIcon: const Icon(
+                              Icons.lock_outline_rounded,
+                              color: AppColors.primaryDark,
+                            ),
                             suffixIcon: IconButton(
                               onPressed: () => setState(
-                                  () => _obscureConfirm = !_obscureConfirm),
-                              icon: Icon(_obscureConfirm
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined),
+                                    () => _obscureConfirm = !_obscureConfirm,
+                              ),
+                              icon: Icon(
+                                _obscureConfirm
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                              ),
                             ),
                           ),
                           if (_passwordsMismatch)
                             Row(
                               spacing: 6,
                               children: [
-                                const Icon(Icons.error_outline,
-                                    size: 14, color: AppColors.error),
+                                const Icon(
+                                  Icons.error_outline,
+                                  size: 14,
+                                  color: AppColors.error,
+                                ),
                                 Text(
                                   'Passwords do not match',
-                                  style: AppTextStyles.caption
-                                      .copyWith(color: AppColors.error),
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: AppColors.error,
+                                  ),
                                 ),
                               ],
                             ),
                         ],
                       ),
                       CustomButton(
-                        label: _isLoading ? 'Creating account...' : 'Create account',
-                        trailingIcon: _isLoading ? null : Icons.arrow_forward,
+                        label: _isLoading
+                            ? 'Creating account...'
+                            : 'Create account',
+                        trailingIcon:
+                        _isLoading ? null : Icons.arrow_forward,
                         onPressed: _isLoading ? null : _createAccount,
                       ),
                       Text(
@@ -283,20 +354,30 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         spacing: 12,
                         children: [
                           const Expanded(
-                              child: Divider(
-                                  color: AppColors.border, thickness: 1)),
-                          Text('or continue with',
-                              style: AppTextStyles.bodySmall),
+                            child: Divider(
+                              color: AppColors.border,
+                              thickness: 1,
+                            ),
+                          ),
+                          Text(
+                            'or continue with',
+                            style: AppTextStyles.bodySmall,
+                          ),
                           const Expanded(
-                              child: Divider(
-                                  color: AppColors.border, thickness: 1)),
+                            child: Divider(
+                              color: AppColors.border,
+                              thickness: 1,
+                            ),
+                          ),
                         ],
                       ),
                       CustomButton(
-                        leading: Image.asset('assets/images/google_logo.png',
-                            height: 20),
+                        leading: Image.asset(
+                          'assets/images/google_logo.png',
+                          height: 20,
+                        ),
                         label: 'Continue with Google',
-                        onPressed: () {},
+                        onPressed: _isLoading ? null : _signUpWithGoogle,
                         variant: CustomButtonVariant.secondary,
                       ),
                     ],
@@ -315,17 +396,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   children: [
                     const CircleAvatar(
                       backgroundColor: AppColors.surface,
-                      child:
-                          Icon(Icons.swap_horiz, color: AppColors.primary),
+                      child: Icon(
+                        Icons.swap_horiz,
+                        color: AppColors.primary,
+                      ),
                     ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('One account, two modes',
-                              style: AppTextStyles.label),
-                          Text('Swap freely between teaching and learning.',
-                              style: AppTextStyles.bodySmall),
+                          Text(
+                            'One account, two modes',
+                            style: AppTextStyles.label,
+                          ),
+                          Text(
+                            'Swap freely between teaching and learning.',
+                            style: AppTextStyles.bodySmall,
+                          ),
                         ],
                       ),
                     ),
@@ -336,12 +423,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('Already have an account?',
-                      style: AppTextStyles.bodyMedium),
+                  Text(
+                    'Already have an account?',
+                    style: AppTextStyles.bodyMedium,
+                  ),
                   TextButton(
                     onPressed: () => Navigator.pushReplacement(
                       context,
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      MaterialPageRoute(
+                        builder: (_) => const LoginScreen(),
+                      ),
                     ),
                     child: Text(
                       'Log in',

@@ -7,6 +7,7 @@ import 'package:skillswap/models/user_profile_model.dart';
 import 'package:skillswap/screens/edit_profile_screen.dart';
 import 'package:skillswap/screens/login_screen.dart';
 import 'package:skillswap/core/screens/points_wallet_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key, this.profile = UserProfile.sample});
@@ -30,6 +31,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     _profile = widget.profile;
   }
 
+
   Future<void> _openEditProfile() async {
     // The edit screen returns the updated profile when the user saves.
     final UserProfile? updated = await Navigator.push<UserProfile>(
@@ -38,6 +40,26 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     );
     if (!mounted || updated == null) return;
     setState(() => _profile = updated);
+  }
+
+  Future<void> _logOut() async {
+    try {
+      await FirebaseAuth.instance.signOut();
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+            (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not log out: $e')),
+      );
+    }
   }
 
   @override
@@ -129,14 +151,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 onPressed: _openEditProfile,
               ),
               TextButton.icon(
-                onPressed: () {
-                  // TODO: sign out with Firebase Auth here.
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    (route) => false,
-                  );
-                },
+                  onPressed: _logOut,
                 icon: const Icon(Icons.logout, color: AppColors.error),
                 label: Text(
                   'Log out',
@@ -150,8 +165,23 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     );
   }
 
+  String _getInitials(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    if (parts.isEmpty) return '?';
+
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    }
+
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   Widget _buildProfileCard() {
-    final bool hasPhoto = _profile.photoUrl.isNotEmpty;
 
     return CustomCard(
       child: Column(
@@ -164,16 +194,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               CircleAvatar(
                 radius: 36,
                 backgroundColor: AppColors.surfaceLight,
-                backgroundImage: hasPhoto
-                    ? NetworkImage(_profile.photoUrl)
-                    : null,
-                child: hasPhoto
-                    ? null
-                    : const Icon(
-                        Icons.person,
-                        size: 40,
-                        color: AppColors.primary,
-                      ),
+                child: Text(
+                  _getInitials(_profile.fullName),
+                  style: AppTextStyles.heading3.copyWith(
+                    color: AppColors.primary,
+                  ),
+                ),
               ),
               Expanded(
                 child: Column(

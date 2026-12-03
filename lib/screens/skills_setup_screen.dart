@@ -4,8 +4,9 @@ import 'package:skillswap/core/theme/app_text_styles.dart';
 import 'package:skillswap/core/widgets/custom_button.dart';
 import 'package:skillswap/core/widgets/custom_card.dart';
 import 'package:skillswap/models/user_profile_model.dart';
-
 import 'package:skillswap/core/screens/app_shell.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:skillswap/services/user_service.dart';
 
 /// What the screen returns when it is opened from Edit profile.
 typedef SkillsResult = ({List<String> teach, List<String> learn});
@@ -32,6 +33,9 @@ class SkillsSetupScreen extends StatefulWidget {
 class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
   final TextEditingController _teachController = TextEditingController();
   final TextEditingController _learnController = TextEditingController();
+
+  final UserService _userService = UserService();
+
   late final List<String> _teachSkills = List<String>.of(
     widget.initialTeachSkills,
   );
@@ -69,29 +73,55 @@ class _SkillsSetupScreenState extends State<SkillsSetupScreen> {
     });
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     final List<String> teach = List<String>.of(_teachSkills);
     final List<String> learn = List<String>.of(_learnSkills);
 
+    // Editing mode: return the selected skills to Edit Profile.
     if (widget.isEditing) {
-      // Send the lists back to Edit profile.
       Navigator.pop(context, (teach: teach, learn: learn));
       return;
     }
 
-    // First-time setup: open the main app with the chosen skills.
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AppShell(
-          profile: UserProfile.sample.copyWith(
-            teachSkills: teach,
-            learnSkills: learn,
+    try {
+      // Get the currently signed-in user.
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        throw Exception('No signed-in user found.');
+      }
+
+      // Save the selected skills to Firestore.
+      await _userService.updateUserSkills(
+        uid: user.uid,
+        teachSkills: teach,
+        learnSkills: learn,
+      );
+
+      if (!mounted) return;
+
+      // Open the main app after saving.
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AppShell(
+            profile: UserProfile.sample.copyWith(
+              teachSkills: teach,
+              learnSkills: learn,
+            ),
           ),
         ),
-      ),
-      (route) => false,
-    );
+            (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not save your skills: $e'),
+        ),
+      );
+    }
   }
 
   // First-time setup: open the profile with the chosen skills.
