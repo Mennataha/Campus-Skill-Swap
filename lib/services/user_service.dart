@@ -61,11 +61,23 @@ class UserService {
     required List<String> teachSkills,
     required List<String> learnSkills,
   }) async {
+    final isTutor = teachSkills.isNotEmpty;
+
     await _firestore.collection('users').doc(uid).update({
       'teachSkills': teachSkills,
       'learnSkills': learnSkills,
       'isSetupComplete': true,
+      'isTutor': isTutor,
     });
+
+    if (isTutor) {
+      await syncTutorProfile(
+        uid: uid,
+        teachSkills: teachSkills,
+      );
+    } else {
+      await _firestore.collection('tutors').doc(uid).delete();
+    }
   }
   Future<bool> isSetupComplete(String uid) async {
     final snapshot = await _firestore
@@ -98,7 +110,103 @@ class UserService {
       'bio': FieldValue.delete(),
       'availability': FieldValue.delete(),
     });
+    await syncTutorProfile(
+      uid: profile.uid,
+      teachSkills: profile.teachSkills,
+    );
   }
 
+  Future<void> syncTutorProfile({
+    required String uid,
+    required List<String> teachSkills,
+  }) async {
+    final userRef = _firestore.collection('users').doc(uid);
+    final tutorRef = _firestore.collection('tutors').doc(uid);
+
+    // No teaching skills means the user should not appear in Find Tutors.
+    if (teachSkills.isEmpty) {
+      await userRef.update({'isTutor': false});
+      await tutorRef.delete();
+      return;
+    }
+
+    // Read the latest user information from Firestore.
+    final userSnapshot = await userRef.get();
+    final userData = userSnapshot.data();
+
+    if (!userSnapshot.exists || userData == null) {
+      throw Exception('User profile not found.');
+    }
+
+    final teachingInfo =
+        userData['teachingInfo'] as Map<String, dynamic>? ?? {};
+
+    // Convert the user's availability map into Discovery's expected list.
+    final rawAvailability =
+        teachingInfo['availability'] as Map<String, dynamic>? ?? {};
+
+    const dayNames = {
+      'mon': 'Monday',
+      'tue': 'Tuesday',
+      'wed': 'Wednesday',
+      'thu': 'Thursday',
+      'fri': 'Friday',
+      'sat': 'Saturday',
+      'sun': 'Sunday',
+    };
+
+    final availability = <Map<String, dynamic>>[];
+
+    for (final entry in rawAvailability.entries) {
+      final day = dayNames[entry.key];
+      if (day == null) continue;
+
+      final times = entry.value as List<dynamic>? ?? [];
+
+      for (final time in times) {
+        availability.add({
+          'day': day,
+          'time': time.toString(),
+          'iconKey': entry.key == 'sat' || entry.key == 'sun'
+              ? 'weekend'
+              : 'calendar',
+          'isAvailable': true,
+        });
+      }
+    }
+
+    // Discovery expects each skill to be a map, not a plain string.
+    final skills = teachSkills.map((skill) {
+      return {
+        'name': skill,
+        'iconKey': 'code',
+        'isExpert': false,
+      };
+    }).toList();
+
+    await userRef.update({'isTutor': true});
+
+    await tutorRef.set({
+      'name': userData['name'] ?? '',
+      'university': userData['university'] ?? '',
+      'major': userData['major'] ?? '',
+      'rating': (userData['ratingAverage'] as num?)?.toDouble() ?? 0.0,
+      'reviewsCount': (userData['ratingCount'] as num?)?.toInt() ?? 0,
+      'pricePerHour':
+      (teachingInfo['pricePerHour'] as num?)?.toInt() ?? 0,
+      'skills': skills,
+      'isVerified': false,
+      'isOnline': false,
+      'availableThisWeek': availability.isNotEmpty,
+      'imageUrl': userData['photoUrl'] ?? '',
+      'verifiedLabel': '',
+      'hoursTaught': 0,
+      'aboutBadge': '',
+      'about': teachingInfo['about'] ?? '',
+      'timezone': '',
+      'responseNote': '',
+      'availability': availability,
+    }, SetOptions(merge: true));
+  }
 
 }
