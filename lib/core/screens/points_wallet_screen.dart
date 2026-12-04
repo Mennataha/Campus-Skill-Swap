@@ -1,7 +1,10 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../../services/points_service.dart';
 
 class PointsWalletScreen extends StatefulWidget {
   const PointsWalletScreen({super.key});
@@ -13,6 +16,9 @@ class PointsWalletScreen extends StatefulWidget {
 class _PointsWalletScreenState extends State<PointsWalletScreen> {
   String selectedFilter = 'All Activity';
 
+  final PointsService _pointsService = PointsService();
+
+  // Temporary mock transactions
   final List<Map<String, dynamic>> transactions = [
     {
       'title': 'Learned Calculus I',
@@ -77,6 +83,8 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Points Wallet'),
@@ -122,18 +130,44 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 25),
 
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        '$balance',
-                        style: AppTextStyles.heading1.copyWith(
-                          fontSize: 46,
-                          fontWeight: FontWeight.bold,
+                      if (user == null)
+                        const Text('Sign in required')
+                      else
+                        StreamBuilder<int>(
+                          stream: _pointsService.watchPointsBalance(
+                            user.uid,
+                          ),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return const Text(
+                                'Error loading balance',
+                              );
+                            }
+
+                            if (!snapshot.hasData) {
+                              return const SizedBox(
+                                height: 46,
+                                width: 46,
+                                child: CircularProgressIndicator(),
+                              );
+                            }
+
+                            return Text(
+                              '${snapshot.data}',
+                              style: AppTextStyles.heading1.copyWith(
+                                fontSize: 46,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            );
+                          },
                         ),
-                      ),
+
                       const Padding(
                         padding: EdgeInsets.only(bottom: 8, left: 8),
                         child: Text(
@@ -157,8 +191,10 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
 
                   const Row(
                     children: [
-                      Icon(Icons.info_outline,
-                          color: AppColors.primary),
+                      Icon(
+                        Icons.info_outline,
+                        color: AppColors.primary,
+                      ),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -242,7 +278,7 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
 
             const SizedBox(height: 20),
 
-            // Statistics
+            // Statistics (temporary mock data)
             Row(
               children: [
                 Expanded(
@@ -271,9 +307,11 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Points Ledger',
-                    style: AppTextStyles.heading3),
                 Text(
+                  'Points Ledger',
+                  style: AppTextStyles.heading3,
+                ),
+                const Text(
                   'Preview New User State',
                   style: TextStyle(color: AppColors.primary),
                 ),
@@ -296,7 +334,7 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
 
             const SizedBox(height: 15),
 
-            // Transactions
+            // Transactions (temporary mock data)
             if (filteredTransactions.isEmpty)
               _emptyState()
             else
@@ -314,8 +352,10 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.shield_outlined,
-                      color: AppColors.primary),
+                  Icon(
+                    Icons.shield_outlined,
+                    color: AppColors.primary,
+                  ),
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -430,9 +470,7 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
                 ? AppColors.primaryLight
                 : const Color(0xFFFFDADA),
             child: Icon(
-              earned
-                  ? Icons.south_west
-                  : Icons.north_east,
+              earned ? Icons.south_west : Icons.north_east,
               color: earned ? AppColors.primaryDark : AppColors.error,
             ),
           ),
@@ -448,7 +486,8 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${item['subtitle']}${item['hours'] == '' ? '' : '  •  ${item['hours']}'}',
+                  '${item['subtitle']}'
+                  '${item['hours'] == '' ? '' : '  •  ${item['hours']}'}',
                   style: AppTextStyles.bodySmall,
                 ),
               ],
@@ -480,8 +519,11 @@ class _PointsWalletScreenState extends State<PointsWalletScreen> {
       padding: const EdgeInsets.all(30),
       child: const Column(
         children: [
-          Icon(Icons.account_balance_wallet_outlined,
-              size: 55, color: AppColors.textHint),
+          Icon(
+            Icons.account_balance_wallet_outlined,
+            size: 55,
+            color: AppColors.textHint,
+          ),
           SizedBox(height: 12),
           Text(
             'No transactions yet',
