@@ -1,8 +1,19 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../models/rating_model.dart';
+import '../../services/rating_service.dart';
 
 class RateSessionScreen extends StatefulWidget {
-  const RateSessionScreen({super.key});
+  final String? sessionId;
+  final String? revieweeId;
+
+  const RateSessionScreen({
+    super.key,
+    this.sessionId,
+    this.revieweeId,
+  });
 
   @override
   State<RateSessionScreen> createState() => _RateSessionScreenState();
@@ -24,7 +35,10 @@ class _RateSessionScreenState extends State<RateSessionScreen> {
     'Great practice problems',
   ];
 
+  final RatingService _ratingService = RatingService();
+
   bool isSubmitted = false;
+  bool isSubmitting = false;
 
   @override
   void dispose() {
@@ -49,7 +63,8 @@ class _RateSessionScreenState extends State<RateSessionScreen> {
     }
   }
 
-  void submitRating() {
+  // Submit rating to Firebase
+  Future<void> submitRating() async {
     if (selectedRating == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -59,9 +74,69 @@ class _RateSessionScreenState extends State<RateSessionScreen> {
       return;
     }
 
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please sign in first'),
+        ),
+      );
+      return;
+    }
+
+    if (widget.sessionId == null ||
+        widget.revieweeId == null ||
+        widget.sessionId!.trim().isEmpty ||
+        widget.revieweeId!.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Session details are not available yet',
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() {
-      isSubmitted = true;
+      isSubmitting = true;
     });
+
+    try {
+      final rating = RatingModel(
+        sessionId: widget.sessionId!,
+        reviewerId: user.uid,
+        revieweeId: widget.revieweeId!,
+        rating: selectedRating,
+        compliments: selectedCompliments.toList(),
+        review: reviewController.text.trim().isEmpty
+            ? null
+            : reviewController.text.trim(),
+      );
+
+      await _ratingService.submitRating(rating);
+
+      if (!mounted) return;
+
+      setState(() {
+        isSubmitted = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to submit rating: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -368,7 +443,7 @@ class _RateSessionScreenState extends State<RateSessionScreen> {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Submitting automatically transfers 10 Campus Credits to Maya.',
+                    'Points transfer will be connected after session details are finalized.',
                     style: TextStyle(
                       color: Color(0xFF805B19),
                       fontSize: 13,
@@ -386,7 +461,7 @@ class _RateSessionScreenState extends State<RateSessionScreen> {
             width: double.infinity,
             height: 54,
             child: ElevatedButton(
-              onPressed: submitRating,
+              onPressed: isSubmitting ? null : submitRating,
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: Colors.white,
@@ -394,13 +469,17 @@ class _RateSessionScreenState extends State<RateSessionScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: const Text(
-                'Submit Rating & Release Points',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
+              child: isSubmitting
+                  ? const CircularProgressIndicator(
+                      color: Colors.white,
+                    )
+                  : const Text(
+                      'Submit Rating',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
             ),
           ),
 
@@ -510,7 +589,7 @@ class _RateSessionScreenState extends State<RateSessionScreen> {
               const SizedBox(height: 12),
 
               const Text(
-                'Maya Lin received 10 campus points for teaching this session.',
+                'Your review has been successfully saved.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Color(0xFF718096),
@@ -541,16 +620,16 @@ class _RateSessionScreenState extends State<RateSessionScreen> {
                 child: const Column(
                   children: [
                     Text(
-                      'Karma Earned',
+                      'Points',
                       style: TextStyle(
                         color: Color(0xFF805B19),
                       ),
                     ),
                     SizedBox(height: 6),
                     Text(
-                      '+5 Pts',
+                      'Coming soon',
                       style: TextStyle(
-                        fontSize: 28,
+                        fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFFB7791F),
                       ),
