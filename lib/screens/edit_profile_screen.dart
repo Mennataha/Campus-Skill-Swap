@@ -6,6 +6,7 @@ import 'package:skillswap/core/widgets/custom_card.dart';
 import 'package:skillswap/core/widgets/custom_text_field.dart';
 import 'package:skillswap/screens/skills_setup_screen.dart';
 import 'package:skillswap/models/user_profile_model.dart';
+import 'package:skillswap/services/user_service.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
@@ -25,6 +26,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _universityController;
   late final TextEditingController _majorController;
   late final TextEditingController _bioController;
+
+  final UserService _userService = UserService();
+  bool _isSaving = false;
+
   late final Set<int> _selectedDays;
   late final Set<String> _selectedTimes;
   late List<String> _teachSkills;
@@ -35,6 +40,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     final UserProfile profile = widget.profile;
     _nameController = TextEditingController(text: profile.fullName);
+    _nameController.addListener(() {
+      if (mounted) {
+        setState(() {});
+      }
+    });
     _universityController = TextEditingController(text: profile.university);
     _majorController = TextEditingController(text: profile.major);
     _bioController = TextEditingController(text: profile.bio);
@@ -82,7 +92,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter your name')),
@@ -90,21 +100,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return;
     }
 
-    final UserProfile updated = widget.profile.copyWith(
-      fullName: _nameController.text.trim(),
-      university: _universityController.text.trim(),
-      major: _majorController.text.trim(),
-      bio: _bioController.text.trim(),
-      teachSkills: _teachSkills,
-      learnSkills: _learnSkills,
-      availability: UserProfile.buildAvailability(
-        days: _selectedDays,
-        times: _selectedTimes,
-      ),
-    );
+    setState(() => _isSaving = true);
 
-    // TODO: save updated.toMap() to the user's document in Firestore here.
-    Navigator.pop(context, updated);
+    try {
+
+      final UserProfile updated = widget.profile.copyWith(
+        fullName: _nameController.text.trim(),
+        university: _universityController.text.trim(),
+        major: _majorController.text.trim(),
+        bio: _bioController.text.trim(),
+        teachSkills: _teachSkills,
+        learnSkills: _learnSkills,
+        availability: UserProfile.buildAvailability(
+          days: _selectedDays,
+          times: _selectedTimes,
+        ),
+      );
+
+      await _userService.updateUserProfile(updated);
+
+      if (!mounted) return;
+
+      Navigator.pop(context, updated);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save profile: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -244,9 +270,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
               CustomButton(
-                label: 'Save changes',
+                label: _isSaving ? 'Saving...' : 'Save changes',
                 leading: const Icon(Icons.save_outlined, size: 18),
-                onPressed: _save,
+                onPressed: _isSaving ? null : _save,
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -261,45 +287,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  Widget _buildAvatar() {
-    final bool hasPhoto = widget.profile.photoUrl.isNotEmpty;
+  String _getInitials(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
 
-    return Column(
-      spacing: 8,
-      children: [
-        Stack(
-          children: [
-            CircleAvatar(
-              radius: 48,
-              backgroundColor: AppColors.surfaceLight,
-              backgroundImage:
-              hasPhoto ? NetworkImage(widget.profile.photoUrl) : null,
-              child: hasPhoto
-                  ? null
-                  : const Icon(Icons.person,
-                  size: 52, color: AppColors.primary),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: CircleAvatar(
-                radius: 16,
-                backgroundColor: AppColors.primary,
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
-                    // TODO: pick a photo here.
-                  },
-                  icon: const Icon(Icons.camera_alt_outlined,
-                      size: 16, color: Colors.white),
-                ),
-              ),
-            ),
-          ],
-        ),
-        Text('Change photo',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.primary)),
-      ],
-    );
+    if (parts.isEmpty) return '';
+
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    }
+
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
-}
+
+  Widget _buildAvatar() {
+    final initials = _getInitials(_nameController.text);
+
+    return CircleAvatar(
+      radius: 48,
+      backgroundColor: AppColors.surfaceLight,
+      child: Text(
+        initials.isEmpty ? '?' : initials,
+        style: AppTextStyles.heading3.copyWith(
+          color: AppColors.primary,
+        ),
+      ),
+    );
+  }}
