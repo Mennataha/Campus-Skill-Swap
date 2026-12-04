@@ -1,7 +1,10 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'package:skillswap/screens/onboarding_screen.dart';
+
 import 'core/theme/app_theme.dart';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -19,7 +22,9 @@ class SkillSwapApp extends StatelessWidget {
       title: 'SkillSwap',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const Scaffold(body: Center(child: Text('Firebase OK'))),
+
+      // Temporary Home Screen
+      home: OnboardingScreen(),
     );
   }
 }

@@ -26,17 +26,29 @@ final Color _surfaceContainer = Color.alphaBlend(
 );
 
 // Text styles built on top of AppTextStyles (size / weight / line-height from the design)
-final TextStyle _headlineMd =
-    AppTextStyles.heading3.copyWith(fontSize: 20, height: 28 / 20);
-final TextStyle _titleMd =
-    AppTextStyles.heading3.copyWith(fontSize: 16, height: 24 / 16);
+final TextStyle _headlineMd = AppTextStyles.heading3.copyWith(
+  fontSize: 20,
+  height: 28 / 20,
+);
+final TextStyle _titleMd = AppTextStyles.heading3.copyWith(
+  fontSize: 16,
+  height: 24 / 16,
+);
 final TextStyle _bodyMd = AppTextStyles.bodyMedium.copyWith(height: 20 / 14);
-final TextStyle _labelLg =
-    AppTextStyles.label.copyWith(fontSize: 14, height: 20 / 14);
-final TextStyle _labelMd = AppTextStyles.label
-    .copyWith(fontSize: 12, fontWeight: FontWeight.w500, height: 16 / 12);
-final TextStyle _labelSm = AppTextStyles.caption
-    .copyWith(fontSize: 11, fontWeight: FontWeight.w500, height: 14 / 11);
+final TextStyle _labelLg = AppTextStyles.label.copyWith(
+  fontSize: 14,
+  height: 20 / 14,
+);
+final TextStyle _labelMd = AppTextStyles.label.copyWith(
+  fontSize: 12,
+  fontWeight: FontWeight.w500,
+  height: 16 / 12,
+);
+final TextStyle _labelSm = AppTextStyles.caption.copyWith(
+  fontSize: 11,
+  fontWeight: FontWeight.w500,
+  height: 14 / 11,
+);
 
 const double _headerHeight = 64;
 const double _navHeight = 64;
@@ -115,7 +127,8 @@ class SessionModel {
   ) {
     final d = doc.data() ?? <String, dynamic>{};
     final start = (d['start'] as Timestamp?)?.toDate() ?? DateTime.now();
-    final end = (d['end'] as Timestamp?)?.toDate() ??
+    final end =
+        (d['end'] as Timestamp?)?.toDate() ??
         start.add(const Duration(hours: 1));
 
     return SessionModel(
@@ -156,10 +169,11 @@ class SessionsRepository {
         .where('participantIds', arrayContains: uid)
         .snapshots()
         .map((snap) {
-      final list = snap.docs.map((d) => SessionModel.fromDoc(d, uid)).toList()
-        ..sort((a, b) => a.start.compareTo(b.start));
-      return list;
-    });
+          final list =
+              snap.docs.map((d) => SessionModel.fromDoc(d, uid)).toList()
+                ..sort((a, b) => a.start.compareTo(b.start));
+          return list;
+        });
   }
 
   /// Live swap points of the current user.
@@ -188,8 +202,9 @@ Future<void> _openLink(BuildContext context, String? link) async {
   if (uri == null) return;
   final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
   if (!ok && context.mounted) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Could not open the link')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Could not open the link')));
   }
 }
 
@@ -291,8 +306,9 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                         }
 
                         final all = snap.data ?? const <SessionModel>[];
-                        final upcoming =
-                            all.where((s) => s.isUpcoming).toList();
+                        final upcoming = all
+                            .where((s) => s.isUpcoming)
+                            .toList();
                         final pending = all.where((s) => s.isPending).toList();
                         final past = all.where((s) => s.isPast).toList()
                           ..sort((a, b) => b.start.compareTo(a.start));
@@ -318,11 +334,11 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
             ),
           ),
           Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: _Header(pointsStream: _pointsStream)),
-          const Positioned(bottom: 0, left: 0, right: 0, child: _BottomNav()),
+            top: 0,
+            left: 0,
+            right: 0,
+            child: _Header(pointsStream: _pointsStream),
+          ),
         ],
       ),
     );
@@ -422,8 +438,11 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                     shape: BoxShape.circle,
                     boxShadow: _shadowSm,
                   ),
-                  child: const Icon(Icons.videocam_outlined,
-                      size: 20, color: Colors.white),
+                  child: const Icon(
+                    Icons.videocam_outlined,
+                    size: 20,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -526,8 +545,11 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
               shape: BoxShape.circle,
               boxShadow: _shadowSm,
             ),
-            child: const Icon(Icons.history_edu_outlined,
-                size: 40, color: AppColors.primary),
+            child: const Icon(
+              Icons.history_edu_outlined,
+              size: 40,
+              color: AppColors.primary,
+            ),
           ),
           Text(title, style: _headlineMd, textAlign: TextAlign.center),
           ConstrainedBox(
@@ -548,8 +570,10 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                   color: AppColors.primary,
                   radius: BorderRadius.circular(12),
                   shadows: _shadowSm,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   // TODO: navigate to Find Tutors.
                   onTap: () {},
                   child: Row(
@@ -558,8 +582,10 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                     children: [
                       const Icon(Icons.search, size: 20, color: Colors.white),
                       const SizedBox(width: 8),
-                      Text('Find a Tutor',
-                          style: _labelLg.copyWith(color: Colors.white)),
+                      Text(
+                        'Find a Tutor',
+                        style: _labelLg.copyWith(color: Colors.white),
+                      ),
                     ],
                   ),
                 ),
@@ -574,193 +600,180 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
   // ---------------------------------------------------------------------------
   // One session card built from Firestore data (same widgets as before)
   // ---------------------------------------------------------------------------
-  
-Widget _buildSessionCard(SessionModel s) {
-  final isPending = s.isPending;
-  final isPast = s.isPast;
 
-  void openDetails() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SessionDetailsPage(sessionId: s.id),
+  Widget _buildSessionCard(SessionModel s) {
+    final isPending = s.isPending;
+    final isPast = s.isPast;
+
+    void openDetails() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => SessionDetailsPage(sessionId: s.id)),
+      );
+    }
+
+    final Widget statusPill = isPending
+        ? const _Pill(
+            color: _accentFixed,
+            textColor: _onAccentFixed,
+            icon: Icons.hourglass_top_outlined,
+            iconSize: 14,
+            text: 'Pending',
+            semibold: true,
+            gap: 4,
+          )
+        : _Pill(
+            color: AppColors.primaryLight,
+            textColor: AppColors.primary,
+            icon: isPast ? Icons.task_alt_outlined : Icons.check_circle_outline,
+            iconSize: 14,
+            text: isPast ? 'Completed' : 'Accepted',
+            semibold: true,
+            gap: 4,
+          );
+
+    final List<Widget> badges = [
+      _Pill(
+        color: s.isLearning ? AppColors.surfaceLight : _surfaceContainer,
+        textColor: AppColors.primary,
+        icon: s.isLearning ? Icons.school_outlined : Icons.co_present_outlined,
+        iconSize: 16,
+        text: s.isLearning ? 'You are learning' : 'You are teaching',
+        gap: 6,
       ),
-    );
-  }
-
-  final Widget statusPill = isPending
-      ? const _Pill(
-          color: _accentFixed,
-          textColor: _onAccentFixed,
-          icon: Icons.hourglass_top_outlined,
+      if (isPending && s.requestedAt != null)
+        _Pill(
+          color: _surfaceContainer,
+          textColor: _textMuted,
+          icon: Icons.schedule_outlined,
           iconSize: 14,
-          text: 'Pending',
-          semibold: true,
+          text: 'Requested ${_timeAgo(s.requestedAt!)}',
           gap: 4,
         )
-      : _Pill(
-          color: AppColors.primaryLight,
-          textColor: AppColors.primary,
-          icon: isPast
-              ? Icons.task_alt_outlined
-              : Icons.check_circle_outline,
+      else
+        _Pill(
+          color: _accentFixed,
+          textColor: _onAccentFixed,
+          icon: s.isLearning ? Icons.token_outlined : Icons.add_circle_outline,
+          iconColor: _accentDark,
           iconSize: 14,
-          text: isPast ? 'Completed' : 'Accepted',
-          semibold: true,
+          text: s.isLearning ? '${s.points} Swap Pts' : 'Earn +${s.points} Pts',
           gap: 4,
-        );
-
-  final List<Widget> badges = [
-    _Pill(
-      color: s.isLearning
-          ? AppColors.surfaceLight
-          : _surfaceContainer,
-      textColor: AppColors.primary,
-      icon: s.isLearning
-          ? Icons.school_outlined
-          : Icons.co_present_outlined,
-      iconSize: 16,
-      text: s.isLearning ? 'You are learning' : 'You are teaching',
-      gap: 6,
-    ),
-    if (isPending && s.requestedAt != null)
-      _Pill(
-        color: _surfaceContainer,
-        textColor: _textMuted,
-        icon: Icons.schedule_outlined,
-        iconSize: 14,
-        text: 'Requested ${_timeAgo(s.requestedAt!)}',
-        gap: 4,
-      )
-    else
-      _Pill(
-        color: _accentFixed,
-        textColor: _onAccentFixed,
-        icon: s.isLearning
-            ? Icons.token_outlined
-            : Icons.add_circle_outline,
-        iconColor: _accentDark,
-        iconSize: 14,
-        text: s.isLearning
-            ? '${s.points} Swap Pts'
-            : 'Earn +${s.points} Pts',
-        gap: 4,
-      ),
-  ];
-
-  final Widget infoBlock = _InfoBlock(
-    color: isPending ? _surfaceContainer : AppColors.surfaceLight,
-    rows: [
-      _InfoRow(
-        icon: Icons.calendar_today_outlined,
-        iconColor: AppColors.primary,
-        text: _formatStart(s.start),
-        primary: true,
-      ),
-      _InfoRow(
-        icon: Icons.access_time_outlined,
-        iconColor: _textMuted,
-        text:
-            '${DateFormat('h:mm a').format(s.start)} - ${DateFormat('h:mm a').format(s.end)}',
-      ),
-      if (s.location != null && s.location!.isNotEmpty)
-        _InfoRow(
-          icon: Icons.location_on_outlined,
-          iconColor: _textMuted,
-          text: s.location!,
         ),
-    ],
-  );
+    ];
 
-  final Widget actions;
+    final Widget infoBlock = _InfoBlock(
+      color: isPending ? _surfaceContainer : AppColors.surfaceLight,
+      rows: [
+        _InfoRow(
+          icon: Icons.calendar_today_outlined,
+          iconColor: AppColors.primary,
+          text: _formatStart(s.start),
+          primary: true,
+        ),
+        _InfoRow(
+          icon: Icons.access_time_outlined,
+          iconColor: _textMuted,
+          text:
+              '${DateFormat('h:mm a').format(s.start)} - ${DateFormat('h:mm a').format(s.end)}',
+        ),
+        if (s.location != null && s.location!.isNotEmpty)
+          _InfoRow(
+            icon: Icons.location_on_outlined,
+            iconColor: _textMuted,
+            text: s.location!,
+          ),
+      ],
+    );
 
-  if (isPending) {
-    if (s.isLearning) {
+    final Widget actions;
+
+    if (isPending) {
+      if (s.isLearning) {
+        actions = Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: _CardButton(
+                label: 'Cancel Request',
+                color: _surfaceContainer,
+                textColor: AppColors.textPrimary,
+                small: true,
+                onTap: () => _confirmCancel(s),
+              ),
+            ),
+            Expanded(
+              child: _CardButton(
+                label: 'View Request',
+                color: AppColors.primary,
+                textColor: Colors.white,
+                small: true,
+                onTap: openDetails,
+              ),
+            ),
+          ],
+        );
+      } else {
+        actions = _CardButton(
+          label: 'View Request',
+          color: AppColors.primary,
+          textColor: Colors.white,
+          onTap: openDetails,
+        );
+      }
+    } else if (isPast) {
+      actions = _CardButton(
+        label: 'View Details',
+        color: _surfaceContainer,
+        textColor: AppColors.textPrimary,
+        onTap: openDetails,
+      );
+    } else if (s.meetLink != null) {
       actions = Row(
         spacing: 8,
         children: [
           Expanded(
             child: _CardButton(
-              label: 'Cancel Request',
+              label: 'View Details',
               color: _surfaceContainer,
               textColor: AppColors.textPrimary,
               small: true,
-              onTap: () => _confirmCancel(s),
+              onTap: openDetails,
             ),
           ),
           Expanded(
             child: _CardButton(
-              label: 'View Request',
+              label: 'Join Meet',
+              icon: Icons.video_call_outlined,
               color: AppColors.primary,
               textColor: Colors.white,
-              small: true,
-              onTap: openDetails,
+              onTap: () => _openLink(context, s.meetLink),
             ),
           ),
         ],
       );
     } else {
       actions = _CardButton(
-        label: 'View Request',
-        color: AppColors.primary,
-        textColor: Colors.white,
+        label: 'View Session & Prep Notes',
+        trailingIcon: Icons.arrow_forward,
+        color: _surfaceContainer,
+        textColor: AppColors.textPrimary,
+        horizontalPadding: 16,
         onTap: openDetails,
       );
     }
-  } else if (isPast) {
-    actions = _CardButton(
-      label: 'View Details',
-      color: _surfaceContainer,
-      textColor: AppColors.textPrimary,
-      onTap: openDetails,
-    );
-  } else if (s.meetLink != null) {
-    actions = Row(
-      spacing: 8,
-      children: [
-        Expanded(
-          child: _CardButton(
-            label: 'View Details',
-            color: _surfaceContainer,
-            textColor: AppColors.textPrimary,
-            small: true,
-            onTap: openDetails,
-          ),
-        ),
-        Expanded(
-          child: _CardButton(
-            label: 'Join Meet',
-            icon: Icons.video_call_outlined,
-            color: AppColors.primary,
-            textColor: Colors.white,
-            onTap: () => _openLink(context, s.meetLink),
-          ),
-        ),
-      ],
-    );
-  } else {
-    actions = _CardButton(
-      label: 'View Session & Prep Notes',
-      trailingIcon: Icons.arrow_forward,
-      color: _surfaceContainer,
-      textColor: AppColors.textPrimary,
-      horizontalPadding: 16,
-      onTap: openDetails,
+
+    return _SessionCard(
+      name: s.otherName,
+      subtitle: s.subject,
+      imageUrl: s.imageUrl,
+      dotColor: isPending ? AppColors.accent : AppColors.primary,
+      statusPill: statusPill,
+      badges: badges,
+      infoBlock: infoBlock,
+      actions: actions,
     );
   }
-
-  return _SessionCard(
-    name: s.otherName,
-    subtitle: s.subject,
-    imageUrl: s.imageUrl,
-    dotColor: isPending ? AppColors.accent : AppColors.primary,
-    statusPill: statusPill,
-    badges: badges,
-    infoBlock: infoBlock,
-    actions: actions,
-  );
-}
-
 
   Future<void> _confirmCancel(SessionModel s) async {
     final ok = await showDialog<bool>(
@@ -815,28 +828,37 @@ Widget _buildSessionCard(SessionModel s) {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.preview_outlined,
-                          size: 20, color: AppColors.primary),
+                      const Icon(
+                        Icons.preview_outlined,
+                        size: 20,
+                        color: AppColors.primary,
+                      ),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text('Empty Tab Playground',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _labelLg),
+                        child: Text(
+                          'Empty Tab Playground',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _labelLg,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: _surfaceContainer,
                     borderRadius: BorderRadius.circular(9999),
                   ),
-                  child: Text('Interactive Preview',
-                      style: _labelSm.copyWith(color: _textMuted)),
+                  child: Text(
+                    'Interactive Preview',
+                    style: _labelSm.copyWith(color: _textMuted),
+                  ),
                 ),
               ],
             ),
@@ -860,8 +882,11 @@ Widget _buildSessionCard(SessionModel s) {
                       color: AppColors.primaryLight,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.school_outlined,
-                        size: 24, color: AppColors.primary),
+                    child: const Icon(
+                      Icons.school_outlined,
+                      size: 24,
+                      color: AppColors.primary,
+                    ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -891,11 +916,15 @@ Widget _buildSessionCard(SessionModel s) {
                       radius: BorderRadius.circular(8),
                       shadows: _shadowSm,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       // TODO: navigate to Find Tutors.
                       onTap: () {},
-                      child: Text('Browse',
-                          style: _labelSm.copyWith(color: Colors.white)),
+                      child: Text(
+                        'Browse',
+                        style: _labelSm.copyWith(color: Colors.white),
+                      ),
                     ),
                   ),
                 ],
@@ -959,7 +988,9 @@ class _Header extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: _accentFixed,
                               borderRadius: BorderRadius.circular(9999),
@@ -967,15 +998,19 @@ class _Header extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.token_outlined,
-                                    size: 16, color: _accentDark),
+                                const Icon(
+                                  Icons.token_outlined,
+                                  size: 16,
+                                  color: _accentDark,
+                                ),
                                 const SizedBox(width: 6),
                                 StreamBuilder<int>(
                                   stream: pointsStream,
                                   builder: (context, snap) => Text(
                                     '${snap.data ?? 0} pts',
                                     style: _labelMd.copyWith(
-                                        color: _onAccentFixed),
+                                      color: _onAccentFixed,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -989,8 +1024,11 @@ class _Header extends StatelessWidget {
                             child: const SizedBox(
                               width: 44,
                               height: 44,
-                              child: Icon(Icons.notifications_outlined,
-                                  size: 22, color: _textMuted),
+                              child: Icon(
+                                Icons.notifications_outlined,
+                                size: 22,
+                                color: _textMuted,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1001,65 +1039,13 @@ class _Header extends StatelessWidget {
                               color: AppColors.primary,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.person,
-                                size: 18, color: Colors.white),
+                            child: const Icon(
+                              Icons.person,
+                              size: 18,
+                              color: Colors.white,
+                            ),
                           ),
                         ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Fixed bottom navigation: 64dp, translucent surface + blur.
-class _BottomNav extends StatelessWidget {
-  const _BottomNav();
-
-  @override
-  Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
-
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0D000000),
-            offset: Offset(0, -1),
-            blurRadius: 12,
-          ),
-        ],
-      ),
-      child: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Material(
-            color: AppColors.background.withValues(alpha: 0.85),
-            child: Padding(
-              padding: EdgeInsets.only(bottom: bottom),
-              child: const SizedBox(
-                height: _navHeight,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    children: [
-                      // TODO: wire these to your navigation.
-                      _NavItem(icon: Icons.home_outlined, label: 'Home'),
-                      _NavItem(icon: Icons.search, label: 'Find Tutors'),
-                      _NavItem(
-                        icon: Icons.event_available_outlined,
-                        label: 'Sessions',
-                        active: true,
-                      ),
-                      _NavItem(
-                        icon: Icons.account_circle_outlined,
-                        label: 'Profile',
                       ),
                     ],
                   ),
@@ -1220,10 +1206,12 @@ class _SessionCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _titleMd),
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _titleMd,
+                          ),
                           Text(
                             subtitle,
                             maxLines: 1,
@@ -1257,11 +1245,11 @@ class _SessionCard extends StatelessWidget {
   }
 
   Widget _avatarFallback() => Container(
-        width: 48,
-        height: 48,
-        color: AppColors.surfaceLight,
-        child: const Icon(Icons.person, size: 24, color: AppColors.primary),
-      );
+    width: 48,
+    height: 48,
+    color: AppColors.surfaceLight,
+    child: const Icon(Icons.person, size: 24, color: AppColors.primary),
+  );
 }
 
 /// Capsule: icon + label (status, meta badges).
@@ -1493,14 +1481,18 @@ class _TabButton extends StatelessWidget {
                 if (badge != null) ...[
                   const SizedBox(width: 6),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
                       color: badgeColor,
                       borderRadius: BorderRadius.circular(9999),
                     ),
-                    child: Text(badge!,
-                        style: _labelSm.copyWith(color: badgeTextColor)),
+                    child: Text(
+                      badge!,
+                      style: _labelSm.copyWith(color: badgeTextColor),
+                    ),
                   ),
                 ],
               ],
