@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:skillswap/screens/request_session_page.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../data/home_mock_data.dart';
+import '../../../core/widgets/current_user_builder.dart';
 import '../data/tutor_profile_mock_data.dart';
 import '../data/tutors_repository.dart';
 import '../widgets/tutor_profile_widgets.dart';
@@ -114,17 +114,19 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       bottomNavigationBar: tutor == null
           ? null
           : SafeArea(
-              child: RequestSessionBar(
-                pricePerHour: tutor.pricePerHour,
-                balance: HomeMockData.pointsBalance,
-                onRequest: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const RequestSessionPage(),
-                    ),
-                  );
-                },
+              child: CurrentUserBuilder(
+                builder: (context, user) => RequestSessionBar(
+                  pricePerHour: tutor.pricePerHour,
+                  balance: user.pointsBalance,
+                  onRequest: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const RequestSessionPage(),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
     );

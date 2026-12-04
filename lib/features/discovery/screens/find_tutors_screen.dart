@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/current_user_builder.dart';
 import '../data/find_tutors_mock_data.dart';
-import '../data/home_mock_data.dart';
 import '../data/tutors_repository.dart';
 import '../widgets/find_tutors_widgets.dart';
 import '../widgets/tutors_error_state.dart';
@@ -24,7 +24,6 @@ class _FindTutorsScreenState extends State<FindTutorsScreen> {
   bool _ratingOnly = false;
   bool _availableOnly = false;
   TutorSort _sort = TutorSort.topRated;
-  PreviewMode _previewMode = PreviewMode.emptyState;
 
   // لإعادة بناء حقل البحث بعد الـ Reset
   Key _searchKey = UniqueKey();
@@ -135,7 +134,10 @@ class _FindTutorsScreenState extends State<FindTutorsScreen> {
         bottom: false,
         child: Column(
           children: [
-            const FindTutorsHeader(points: HomeMockData.pointsBalance),
+            CurrentUserBuilder(
+              builder: (context, user) =>
+                  FindTutorsHeader(points: user.pointsBalance),
+            ),
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.primary,
@@ -173,13 +175,6 @@ class _FindTutorsScreenState extends State<FindTutorsScreen> {
                       ),
                       const SizedBox(height: 12),
                       _buildTutorsList(results),
-                      const SizedBox(height: 20),
-                      PreviewStatesSection(
-                        mode: _previewMode,
-                        onModeChanged: (m) => setState(() => _previewMode = m),
-                        emptyQuery: FindTutorsMockData.sampleEmptyQuery,
-                        onReset: _resetFilters,
-                      ),
                     ],
                   ),
                 ),
