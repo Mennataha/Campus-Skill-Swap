@@ -1,6 +1,11 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'session_detailes_page.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
@@ -46,13 +51,202 @@ final TextStyle _labelSm = AppTextStyles.caption.copyWith(
 );
 
 const double _headerHeight = 64;
-
+const double _navHeight = 64;
 const double _gutter = 16;
 
 // Tailwind shadow-sm
 const List<BoxShadow> _shadowSm = [
   BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 2),
 ];
+
+// =============================================================================
+// FIREBASE: model + repository
+// -----------------------------------------------------------------------------
+// Firestore structure
+//
+// sessions/{sessionId}
+//   participantIds : [uid1, uid2]
+//   learnerId      : string   (uid of the learner)
+//   tutorId        : string   (uid of the tutor)
+//   otherName      : string   (name of the other person, shown on the card)
+//   subject        : string   e.g. "Calculus I • Derivatives & Integrals"
+//   imageUrl       : string
+//   status         : "accepted" | "pending" | "completed"
+//   points         : number
+//   start, end     : timestamp
+//   requestedAt    : timestamp (optional, used for "Requested 2h ago")
+//   meetLink       : string   (optional)
+//   location       : string   (optional)
+//
+// users/{uid}
+//   points : number
+// =============================================================================
+
+enum SessionStatus { accepted, pending, completed }
+
+class SessionModel {
+  final String id;
+  final String otherName;
+  final String subject;
+  final String imageUrl;
+  final SessionStatus status;
+  final bool isLearning; // true = you are learning, false = you are teaching
+  final int points;
+  final DateTime start;
+  final DateTime end;
+  final DateTime? requestedAt;
+  final String? meetLink;
+  final String? location;
+
+  const SessionModel({
+    required this.id,
+    required this.otherName,
+    required this.subject,
+    required this.imageUrl,
+    required this.status,
+    required this.isLearning,
+    required this.points,
+    required this.start,
+    required this.end,
+    this.requestedAt,
+    this.meetLink,
+    this.location,
+  });
+
+  bool get isPending => status == SessionStatus.pending;
+
+  bool get isPast =>
+      status == SessionStatus.completed ||
+      (status == SessionStatus.accepted && end.isBefore(DateTime.now()));
+
+  bool get isUpcoming => status == SessionStatus.accepted && !isPast;
+
+  factory SessionModel.fromDoc(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+    String myUid,
+  ) {
+    final d = doc.data() ?? <String, dynamic>{};
+    final start = (d['start'] as Timestamp?)?.toDate() ?? DateTime.now();
+    final end =
+        (d['end'] as Timestamp?)?.toDate() ??
+        start.add(const Duration(hours: 1));
+
+    return SessionModel(
+      id: doc.id,
+      otherName: (d['otherName'] ?? '') as String,
+      subject: (d['subject'] ?? '') as String,
+      imageUrl: (d['imageUrl'] ?? '') as String,
+      status: SessionStatus.values.firstWhere(
+        (s) => s.name == d['status'],
+        orElse: () => SessionStatus.pending,
+      ),
+      isLearning: d['learnerId'] == myUid,
+      points: (d['points'] as num?)?.toInt() ?? 0,
+      start: start,
+      end: end,
+      requestedAt: (d['requestedAt'] as Timestamp?)?.toDate(),
+      meetLink: (d['meetLink'] as String?)?.isEmpty ?? true
+          ? null
+          : d['meetLink'] as String?,
+      location: d['location'] as String?,
+    );
+  }
+}
+
+class SessionsRepository {
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+
+  String? get _uid => FirebaseAuth.instance.currentUser?.uid;
+
+  /// All sessions the current user takes part in (sorted by start date).
+  /// Sorting is done on the client, so no composite index is required.
+  Stream<List<SessionModel>> watchSessions() {
+    final uid = _uid;
+    if (uid == null) return Stream.value(const <SessionModel>[]);
+
+    return _db
+        .collection('sessions')
+        .where('participantIds', arrayContains: uid)
+        .snapshots()
+        .map((snap) {
+          final list =
+              snap.docs.map((d) => SessionModel.fromDoc(d, uid)).toList()
+                ..sort((a, b) => a.start.compareTo(b.start));
+          return list;
+        });
+  }
+
+  /// Live swap points of the current user.
+  Stream<int> watchPoints() {
+    final uid = _uid;
+    if (uid == null) return Stream.value(0);
+
+    return _db
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((d) => (d.data()?['points'] as num?)?.toInt() ?? 0);
+  }
+
+  Future<void> cancelRequest(String sessionId) =>
+      _db.collection('sessions').doc(sessionId).delete();
+}
+
+// =============================================================================
+// Helpers
+// =============================================================================
+
+Future<void> _openLink(BuildContext context, String? link) async {
+  if (link == null || link.isEmpty) return;
+  final uri = Uri.tryParse(link);
+  if (uri == null) return;
+  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Could not open the link')));
+  }
+}
+
+String _dayLabel(DateTime d) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(d.year, d.month, d.day);
+  final diff = day.difference(today).inDays;
+  final md = DateFormat('MMM d').format(d);
+  if (diff == 0) return 'Today, $md';
+  if (diff == 1) return 'Tomorrow, $md';
+  return '${DateFormat('EEEE').format(d)}, $md';
+}
+
+/// "Tomorrow, Oct 24 • 3:30 PM - 4:30 PM"
+String _formatRange(DateTime start, DateTime end) {
+  final t = DateFormat('h:mm a');
+  return '${_dayLabel(start)} • ${t.format(start)} - ${t.format(end)}';
+}
+
+/// "Saturday, Oct 26 • 11:00 AM"
+String _formatStart(DateTime start) =>
+    '${_dayLabel(start)} • ${DateFormat('h:mm a').format(start)}';
+
+String _startsIn(DateTime start) {
+  final diff = start.difference(DateTime.now());
+  if (diff.isNegative) return 'Happening now';
+  if (diff.inMinutes < 60) {
+    final m = diff.inMinutes <= 0 ? 1 : diff.inMinutes;
+    return 'Starts in $m min';
+  }
+  if (diff.inHours < 48) return 'Starts in ${diff.inHours} hours';
+  return 'Starts in ${diff.inDays} days';
+}
+
+String _timeAgo(DateTime d) {
+  final diff = DateTime.now().difference(d);
+  if (diff.inMinutes < 1) return 'just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+  if (diff.inHours < 24) return '${diff.inHours}h ago';
+  return '${diff.inDays}d ago';
+}
 
 enum _SessionTab { upcoming, pending, past }
 
@@ -64,12 +258,9 @@ class SessionsDashboardPage extends StatefulWidget {
 }
 
 class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
-  static const String _mayaImage =
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuCoeRcz4XWZyASuOSxPKzIAwJCxd33kuVc-zGPxpxZNxBhMwLquQiFHc6TUSKwj5TSSkwnMdaBokzQslKRgA0oUTkVUN9Q2hX4rtacWJQ3bNhtjuW-yl31r2yPYsNDu69Rs3OuWhgI6TDYhNKehMwnH4qMUyad6gOTt2cZB2zq1ssEQlOUSkP8eJitnQx56hoAtUcl4shHUt-i3dCd8hk3c_3cxSntlQTWZshi71TIKBGgjKYZCcC31Yw';
-  static const String _alexImage =
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuAXZetKvEYWYB7tNCVZzXCtvGoriq7bNjwv7QThlcao8AgQ_UcFXb8LtsTNnHsPf020vJnAD_B125Mq5ex6G0246x8fV2L7SmGb3B-1mPeWp22B83JikJvuDrB38OfE6IUPpRXtY69C24AZWR1Xh8PnrTdYxCPFjVNHvBMhxF6omHg0b8etxZufW0TokpuFUpKN2nHfuq84w9XM1-wSwfbMoj0KML2raQSi4BzMN8iHDkQTfZCZwwGgMA';
-  static const String _marcusImage =
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuAsOQvPuBMDdmc6XggtB9XZIUDEVpvrdCxFxmbBMWynlfraGu4RJyR7XKcqWA1vq1DeDA_9o1eTU8ZWb7XVL3waEqoJn7NhjMe6-maHVHTMygZAIZoJbcz5gelv-acQTiwO_bHVXzza2988oUoXrdsC2SH7zHhNjXKPqu4U4iFklG_KIGIRbA0lOREE5wxeSQ-RS11_XqAAcmLhdvII6Hf6lsojtQ9IDw1lz6UFtpZLLXER0Fom3W87QA';
+  final SessionsRepository _repo = SessionsRepository();
+  late final Stream<List<SessionModel>> _sessionsStream = _repo.watchSessions();
+  late final Stream<int> _pointsStream = _repo.watchPoints();
 
   _SessionTab _tab = _SessionTab.upcoming;
 
@@ -92,23 +283,62 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 16,
-                      children: [
-                        _buildTabs(),
-                        if (_tab == _SessionTab.upcoming) _buildUpcoming(),
-                        if (_tab == _SessionTab.pending) _buildPending(),
-                        if (_tab == _SessionTab.past) _buildPast(),
-                        _buildPlayground(),
-                      ],
+                    child: StreamBuilder<List<SessionModel>>(
+                      stream: _sessionsStream,
+                      builder: (context, snap) {
+                        if (snap.connectionState == ConnectionState.waiting) {
+                          return const Padding(
+                            padding: EdgeInsets.all(48),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        if (snap.hasError) {
+                          return Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Center(
+                              child: Text(
+                                'Something went wrong while loading your sessions.',
+                                textAlign: TextAlign.center,
+                                style: _bodyMd.copyWith(color: _textMuted),
+                              ),
+                            ),
+                          );
+                        }
+
+                        final all = snap.data ?? const <SessionModel>[];
+                        final upcoming = all
+                            .where((s) => s.isUpcoming)
+                            .toList();
+                        final pending = all.where((s) => s.isPending).toList();
+                        final past = all.where((s) => s.isPast).toList()
+                          ..sort((a, b) => b.start.compareTo(a.start));
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 16,
+                          children: [
+                            _buildTabs(upcoming.length, pending.length),
+                            if (_tab == _SessionTab.upcoming)
+                              _buildUpcoming(upcoming),
+                            if (_tab == _SessionTab.pending)
+                              _buildPending(pending),
+                            if (_tab == _SessionTab.past) _buildPast(past),
+                            _buildPlayground(),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
             ),
           ),
-          const Positioned(top: 0, left: 0, right: 0, child: _Header()),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: _Header(pointsStream: _pointsStream),
+          ),
         ],
       ),
     );
@@ -117,7 +347,7 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
   // ---------------------------------------------------------------------------
   // Segmented tabs
   // ---------------------------------------------------------------------------
-  Widget _buildTabs() {
+  Widget _buildTabs(int upcomingCount, int pendingCount) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -130,7 +360,7 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
           Expanded(
             child: _TabButton(
               label: 'Upcoming',
-              badge: '2',
+              badge: upcomingCount > 0 ? '$upcomingCount' : null,
               badgeColor: AppColors.primary,
               badgeTextColor: Colors.white,
               selected: _tab == _SessionTab.upcoming,
@@ -140,7 +370,7 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
           Expanded(
             child: _TabButton(
               label: 'Pending',
-              badge: '1',
+              badge: pendingCount > 0 ? '$pendingCount' : null,
               badgeColor: _accentFixed,
               badgeTextColor: _onAccentFixed,
               selected: _tab == _SessionTab.pending,
@@ -162,324 +392,145 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
   // ---------------------------------------------------------------------------
   // Upcoming view
   // ---------------------------------------------------------------------------
-  Widget _buildUpcoming() {
+  Widget _buildUpcoming(List<SessionModel> list) {
+    if (list.isEmpty) {
+      return _buildEmptyState(
+        title: 'No upcoming sessions',
+        message:
+            'Book a session with one of your campus peers and it will show up right here.',
+      );
+    }
+
+    // The next session that already has a meeting link.
+    final withLink = list.where((s) => s.meetLink != null);
+    final next = withLink.isEmpty ? null : withLink.first;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        // Next session alert spotlight
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.primaryLight.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: _shadowSm,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                        boxShadow: _shadowSm,
-                      ),
-                      child: const Icon(
-                        Icons.videocam_outlined,
-                        size: 20,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Your calculus meetup is ready',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _labelMd.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          Text(
-                            'Starts in 18 hours • Link generated',
-                            style: _bodyMd.copyWith(color: _textMuted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              _PressScale(
-                scale: 0.95,
-                child: _InkBox(
-                  color: AppColors.primary,
-                  radius: BorderRadius.circular(9999),
-                  shadows: _shadowSm,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
+        if (next != null) _buildNextSessionBanner(next),
+        ...list.map(_buildSessionCard),
+      ],
+    );
+  }
 
-                  onTap: () {},
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+  /// Next session alert spotlight
+  Widget _buildNextSessionBanner(SessionModel s) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: _shadowSm,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                    boxShadow: _shadowSm,
+                  ),
+                  child: const Icon(
+                    Icons.videocam_outlined,
+                    size: 20,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Join',
-                        style: _labelMd.copyWith(color: Colors.white),
+                        'Your ${s.subject.split(' • ').first} meetup is ready',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _labelMd.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.open_in_new,
-                        size: 14,
-                        color: Colors.white,
+                      Text(
+                        '${_startsIn(s.start)} • Link generated',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _bodyMd.copyWith(color: _textMuted),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-
-        // Card 1: Maya Lin (learning)
-        _SessionCard(
-          name: 'Maya Lin',
-          subtitle: 'Calculus I • Derivatives & Integrals',
-          imageUrl: _mayaImage,
-          dotColor: AppColors.primary,
-          statusPill: const _Pill(
-            color: AppColors.primaryLight,
-            textColor: AppColors.primary,
-            icon: Icons.check_circle_outline,
-            iconSize: 14,
-            text: 'Accepted',
-            semibold: true,
-            gap: 4,
-          ),
-          badges: [
-            _Pill(
-              color: AppColors.surfaceLight,
-              textColor: AppColors.primary,
-              icon: Icons.school_outlined,
-              iconSize: 16,
-              text: 'You are learning',
-              gap: 6,
+              ],
             ),
-            const _Pill(
-              color: _accentFixed,
-              textColor: _onAccentFixed,
-              icon: Icons.token_outlined,
-              iconColor: _accentDark,
-              iconSize: 14,
-              text: '15 Swap Pts',
-              gap: 4,
+          ),
+          const SizedBox(width: 8),
+          _PressScale(
+            scale: 0.95,
+            child: _InkBox(
+              color: AppColors.primary,
+              radius: BorderRadius.circular(9999),
+              shadows: _shadowSm,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              onTap: () => _openLink(context, s.meetLink),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Join', style: _labelMd.copyWith(color: Colors.white)),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.open_in_new, size: 14, color: Colors.white),
+                ],
+              ),
             ),
-          ],
-          infoBlock: const _InfoBlock(
-            color: AppColors.surfaceLight,
-            rows: [
-              _InfoRow(
-                icon: Icons.calendar_today_outlined,
-                iconColor: AppColors.primary,
-                text: 'Tomorrow, Oct 24 • 3:30 PM - 4:30 PM',
-                primary: true,
-              ),
-              _InfoRow(
-                icon: Icons.videocam_outlined,
-                iconColor: AppColors.primary,
-                text: 'Google Meet ready (link unlocks automatically)',
-                truncate: true,
-              ),
-            ],
           ),
-          actions: Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: _CardButton(
-                  label: 'View Details',
-                  color: _surfaceContainer,
-                  textColor: AppColors.textPrimary,
-                  // TODO: open Session Details page.
-                  onTap: () {},
-                ),
-              ),
-              Expanded(
-                child: _CardButton(
-                  label: 'Join Meet',
-                  icon: Icons.video_call_outlined,
-                  color: AppColors.primary,
-                  textColor: Colors.white,
-                  // TODO: open the meeting link.
-                  onTap: () {},
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Card 2: Alex Chen (teaching)
-        _SessionCard(
-          name: 'Alex Chen',
-          subtitle: 'UI Design & Figma Masterclass',
-          imageUrl: _alexImage,
-          dotColor: AppColors.primary,
-          statusPill: const _Pill(
-            color: AppColors.primaryLight,
-            textColor: AppColors.primary,
-            icon: Icons.check_circle_outline,
-            iconSize: 14,
-            text: 'Accepted',
-            semibold: true,
-            gap: 4,
-          ),
-          badges: [
-            _Pill(
-              color: _surfaceContainer,
-              textColor: AppColors.primary,
-              icon: Icons.co_present_outlined,
-              iconSize: 16,
-              text: 'You are teaching',
-              gap: 6,
-            ),
-            const _Pill(
-              color: _accentFixed,
-              textColor: _onAccentFixed,
-              icon: Icons.add_circle_outline,
-              iconColor: _accentDark,
-              iconSize: 14,
-              text: 'Earn +20 Pts',
-              gap: 4,
-            ),
-          ],
-          infoBlock: const _InfoBlock(
-            color: AppColors.surfaceLight,
-            rows: [
-              _InfoRow(
-                icon: Icons.calendar_today_outlined,
-                iconColor: AppColors.primary,
-                text: 'Friday, Oct 25 • 2:00 PM - 3:00 PM',
-                primary: true,
-              ),
-              _InfoRow(
-                icon: Icons.place_outlined,
-                iconColor: AppColors.primary,
-                text: 'Library Floor 3 • Study Room 304',
-                truncate: true,
-              ),
-            ],
-          ),
-          actions: _CardButton(
-            label: 'View Session & Prep Notes',
-            trailingIcon: Icons.arrow_forward,
-            color: _surfaceContainer,
-            textColor: AppColors.textPrimary,
-            horizontalPadding: 16,
-            // TODO: open the session + prep notes.
-            onTap: () {},
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   // ---------------------------------------------------------------------------
   // Pending view
   // ---------------------------------------------------------------------------
-  Widget _buildPending() {
-    return _SessionCard(
-      name: 'Marcus Vance',
-      subtitle: 'Python & Data Structures',
-      imageUrl: _marcusImage,
-      dotColor: AppColors.accent,
-      statusPill: const _Pill(
-        color: _accentFixed,
-        textColor: _onAccentFixed,
-        icon: Icons.hourglass_top_outlined,
-        iconSize: 14,
-        text: 'Pending',
-        semibold: true,
-        gap: 4,
-      ),
-      badges: [
-        _Pill(
-          color: AppColors.surfaceLight,
-          textColor: AppColors.primary,
-          icon: Icons.school_outlined,
-          iconSize: 16,
-          text: 'You are learning',
-          gap: 6,
-        ),
-        _Pill(
-          color: _surfaceContainer,
-          textColor: _textMuted,
-          icon: Icons.schedule_outlined,
-          iconSize: 14,
-          text: 'Requested 2h ago',
-          gap: 4,
-        ),
-      ],
-      infoBlock: _InfoBlock(
-        color: _accentFixed.withValues(alpha: 0.3),
-        rows: const [
-          _InfoRow(
-            icon: Icons.event_outlined,
-            iconColor: _accentDark,
-            text: 'Saturday, Oct 26 • 11:00 AM',
-            primary: true,
-          ),
-          _InfoRow(
-            icon: Icons.info_outline,
-            iconColor: _accentDark,
-            text: 'Waiting for tutor confirmation',
-            textColor: _onAccentFixedVariant,
-          ),
-        ],
-      ),
-      actions: Row(
-        spacing: 8,
-        children: [
-          Expanded(
-            child: _CardButton(
-              label: 'Cancel Request',
-              color: _surfaceContainer,
-              textColor: AppColors.textPrimary,
-              small: true,
-              // TODO: cancel the pending request.
-              onTap: () {},
-            ),
-          ),
-          Expanded(
-            child: _CardButton(
-              label: 'Message Tutor',
-              color: AppColors.primary,
-              textColor: Colors.white,
-              small: true,
-              // TODO: open chat with the tutor.
-              onTap: () {},
-            ),
-          ),
-        ],
-      ),
+  Widget _buildPending(List<SessionModel> list) {
+    if (list.isEmpty) {
+      return _buildEmptyState(
+        title: 'No pending requests',
+        message:
+            'Requests you send to tutors will wait here until they are confirmed.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: list.map(_buildSessionCard).toList(),
     );
   }
 
   // ---------------------------------------------------------------------------
-  // Past view (empty state)
+  // Past view (list or empty state)
   // ---------------------------------------------------------------------------
-  Widget _buildPast() {
+  Widget _buildPast(List<SessionModel> list) {
+    if (list.isEmpty) {
+      return _buildEmptyState(
+        title: 'No past sessions yet',
+        message:
+            'Once you complete study sessions with your campus peers, your session notes and reviews will appear right here.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: list.map(_buildSessionCard).toList(),
+    );
+  }
+
+  Widget _buildEmptyState({required String title, required String message}) {
     return _SurfaceCard(
       padding: 32,
       child: Column(
@@ -500,11 +551,11 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
               color: AppColors.primary,
             ),
           ),
-          Text('No past sessions yet', style: _headlineMd),
+          Text(title, style: _headlineMd, textAlign: TextAlign.center),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
             child: Text(
-              'Once you complete study sessions with your campus peers, your session notes and reviews will appear right here.',
+              message,
               textAlign: TextAlign.center,
               style: _bodyMd.copyWith(color: _textMuted),
             ),
@@ -544,6 +595,213 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
         ],
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // One session card built from Firestore data (same widgets as before)
+  // ---------------------------------------------------------------------------
+
+  Widget _buildSessionCard(SessionModel s) {
+    final isPending = s.isPending;
+    final isPast = s.isPast;
+
+    void openDetails() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => SessionDetailsPage(sessionId: s.id)),
+      );
+    }
+
+    final Widget statusPill = isPending
+        ? const _Pill(
+            color: _accentFixed,
+            textColor: _onAccentFixed,
+            icon: Icons.hourglass_top_outlined,
+            iconSize: 14,
+            text: 'Pending',
+            semibold: true,
+            gap: 4,
+          )
+        : _Pill(
+            color: AppColors.primaryLight,
+            textColor: AppColors.primary,
+            icon: isPast ? Icons.task_alt_outlined : Icons.check_circle_outline,
+            iconSize: 14,
+            text: isPast ? 'Completed' : 'Accepted',
+            semibold: true,
+            gap: 4,
+          );
+
+    final List<Widget> badges = [
+      _Pill(
+        color: s.isLearning ? AppColors.surfaceLight : _surfaceContainer,
+        textColor: AppColors.primary,
+        icon: s.isLearning ? Icons.school_outlined : Icons.co_present_outlined,
+        iconSize: 16,
+        text: s.isLearning ? 'You are learning' : 'You are teaching',
+        gap: 6,
+      ),
+      if (isPending && s.requestedAt != null)
+        _Pill(
+          color: _surfaceContainer,
+          textColor: _textMuted,
+          icon: Icons.schedule_outlined,
+          iconSize: 14,
+          text: 'Requested ${_timeAgo(s.requestedAt!)}',
+          gap: 4,
+        )
+      else
+        _Pill(
+          color: _accentFixed,
+          textColor: _onAccentFixed,
+          icon: s.isLearning ? Icons.token_outlined : Icons.add_circle_outline,
+          iconColor: _accentDark,
+          iconSize: 14,
+          text: s.isLearning ? '${s.points} Swap Pts' : 'Earn +${s.points} Pts',
+          gap: 4,
+        ),
+    ];
+
+    final Widget infoBlock = _InfoBlock(
+      color: isPending ? _surfaceContainer : AppColors.surfaceLight,
+      rows: [
+        _InfoRow(
+          icon: Icons.calendar_today_outlined,
+          iconColor: AppColors.primary,
+          text: _formatStart(s.start),
+          primary: true,
+        ),
+        _InfoRow(
+          icon: Icons.access_time_outlined,
+          iconColor: _textMuted,
+          text:
+              '${DateFormat('h:mm a').format(s.start)} - ${DateFormat('h:mm a').format(s.end)}',
+        ),
+        if (s.location != null && s.location!.isNotEmpty)
+          _InfoRow(
+            icon: Icons.location_on_outlined,
+            iconColor: _textMuted,
+            text: s.location!,
+          ),
+      ],
+    );
+
+    final Widget actions;
+
+    if (isPending) {
+      if (s.isLearning) {
+        actions = Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: _CardButton(
+                label: 'Cancel Request',
+                color: _surfaceContainer,
+                textColor: AppColors.textPrimary,
+                small: true,
+                onTap: () => _confirmCancel(s),
+              ),
+            ),
+            Expanded(
+              child: _CardButton(
+                label: 'View Request',
+                color: AppColors.primary,
+                textColor: Colors.white,
+                small: true,
+                onTap: openDetails,
+              ),
+            ),
+          ],
+        );
+      } else {
+        actions = _CardButton(
+          label: 'View Request',
+          color: AppColors.primary,
+          textColor: Colors.white,
+          onTap: openDetails,
+        );
+      }
+    } else if (isPast) {
+      actions = _CardButton(
+        label: 'View Details',
+        color: _surfaceContainer,
+        textColor: AppColors.textPrimary,
+        onTap: openDetails,
+      );
+    } else if (s.meetLink != null) {
+      actions = Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: _CardButton(
+              label: 'View Details',
+              color: _surfaceContainer,
+              textColor: AppColors.textPrimary,
+              small: true,
+              onTap: openDetails,
+            ),
+          ),
+          Expanded(
+            child: _CardButton(
+              label: 'Join Meet',
+              icon: Icons.video_call_outlined,
+              color: AppColors.primary,
+              textColor: Colors.white,
+              onTap: () => _openLink(context, s.meetLink),
+            ),
+          ),
+        ],
+      );
+    } else {
+      actions = _CardButton(
+        label: 'View Session & Prep Notes',
+        trailingIcon: Icons.arrow_forward,
+        color: _surfaceContainer,
+        textColor: AppColors.textPrimary,
+        horizontalPadding: 16,
+        onTap: openDetails,
+      );
+    }
+
+    return _SessionCard(
+      name: s.otherName,
+      subtitle: s.subject,
+      imageUrl: s.imageUrl,
+      dotColor: isPending ? AppColors.accent : AppColors.primary,
+      statusPill: statusPill,
+      badges: badges,
+      infoBlock: infoBlock,
+      actions: actions,
+    );
+  }
+
+  Future<void> _confirmCancel(SessionModel s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel request?'),
+        content: Text('Your request to ${s.otherName} will be removed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Cancel Request'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _repo.cancelRequest(s.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not cancel the request')),
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -685,7 +943,8 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
 
 /// Fixed top bar: 64dp, translucent surface + blur, soft shadow.
 class _Header extends StatelessWidget {
-  const _Header();
+  final Stream<int> pointsStream;
+  const _Header({required this.pointsStream});
 
   @override
   Widget build(BuildContext context) {
@@ -745,10 +1004,13 @@ class _Header extends StatelessWidget {
                                   color: _accentDark,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  '30 pts',
-                                  style: _labelMd.copyWith(
-                                    color: _onAccentFixed,
+                                StreamBuilder<int>(
+                                  stream: pointsStream,
+                                  builder: (context, snap) => Text(
+                                    '${snap.data ?? 0} pts',
+                                    style: _labelMd.copyWith(
+                                      color: _onAccentFixed,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -789,6 +1051,45 @@ class _Header extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback? onTap;
+
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    this.active = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? AppColors.primary : _textMuted;
+
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 24, color: color),
+                const SizedBox(height: 2),
+                Text(label, style: _labelSm.copyWith(color: color)),
+              ],
             ),
           ),
         ),
@@ -864,22 +1165,16 @@ class _SessionCard extends StatelessWidget {
                               boxShadow: _shadowSm,
                             ),
                             child: ClipOval(
-                              child: Image.network(
-                                imageUrl,
-                                width: 48,
-                                height: 48,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(
-                                  width: 48,
-                                  height: 48,
-                                  color: AppColors.surfaceLight,
-                                  child: const Icon(
-                                    Icons.person,
-                                    size: 24,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                              ),
+                              child: imageUrl.isEmpty
+                                  ? _avatarFallback()
+                                  : Image.network(
+                                      imageUrl,
+                                      width: 48,
+                                      height: 48,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          _avatarFallback(),
+                                    ),
                             ),
                           ),
                           Positioned(
@@ -948,6 +1243,13 @@ class _SessionCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _avatarFallback() => Container(
+    width: 48,
+    height: 48,
+    color: AppColors.surfaceLight,
+    child: const Icon(Icons.person, size: 24, color: AppColors.primary),
+  );
 }
 
 /// Capsule: icon + label (status, meta badges).
