@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/screens/app_shell.dart';
 import '../../../core/screens/points_wallet_screen.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/current_user_builder.dart';
 import '../data/find_tutors_mock_data.dart';
 import '../data/home_mock_data.dart';
 import '../data/tutors_repository.dart';
@@ -133,9 +134,11 @@ class _HomeScreenState extends State<HomeScreen> {
         bottom: false,
         child: Column(
           children: [
-            HomeHeader(
-              points: HomeMockData.pointsBalance,
-              onProfileTap: () => _goToTab(AppTab.profile),
+            CurrentUserBuilder(
+              builder: (context, user) => HomeHeader(
+                points: user.pointsBalance,
+                onProfileTap: () => _goToTab(AppTab.profile),
+              ),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -143,11 +146,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CampusPointsCard(
-                      points: HomeMockData.pointsBalance,
-                      pointsPerHour: HomeMockData.pointsPerTeachingHour,
-                      levelLabel: HomeMockData.scholarLevel,
-                      onWalletTap: () => _open(const PointsWalletScreen()),
+                    CurrentUserBuilder(
+                      builder: (context, user) => CampusPointsCard(
+                        points: user.pointsBalance,
+                        pointsPerHour: HomeMockData.pointsPerTeachingHour,
+                        levelLabel: HomeMockData.scholarLevel,
+                        onWalletTap: () => _open(const PointsWalletScreen()),
+                      ),
                     ),
                     const SizedBox(height: 20),
                     UpcomingSessionSection(

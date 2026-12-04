@@ -37,7 +37,7 @@ class FindTutorsHeader extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'SkillSwap Campus',
+                  'Skill Link',
                   style: TextStyle(
                     fontSize: 11,
                     color: AppColors.textSecondary,
@@ -135,12 +135,6 @@ class TutorSearchBar extends StatelessWidget {
                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          const Icon(
-            Icons.tune_rounded,
-            color: AppColors.textPrimary,
-            size: 22,
           ),
         ],
       ),
@@ -326,6 +320,14 @@ class TutorsListHeader extends StatelessWidget {
 
 /// ---------------------------------------------------------------
 /// Tutor Card
+/// "Stanford • B.S. Computer Science" بدون الجزء الفاضي.
+String _subtitleOf(TutorListItem tutor) {
+  return [
+    tutor.university,
+    tutor.major,
+  ].where((part) => part.trim().isNotEmpty).join(' • ');
+}
+
 /// ---------------------------------------------------------------
 class TutorListCard extends StatelessWidget {
   final TutorListItem tutor;
@@ -402,15 +404,16 @@ class TutorListCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      tutor.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
+                    if (_subtitleOf(tutor).isNotEmpty)
+                      Text(
+                        _subtitleOf(tutor),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
@@ -525,122 +528,6 @@ class TutorListCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// ---------------------------------------------------------------
-/// Preview UI States (Empty State / Loading Skeleton)
-/// ---------------------------------------------------------------
-enum PreviewMode { emptyState, loadingSkeleton }
-
-class PreviewStatesSection extends StatelessWidget {
-  final PreviewMode mode;
-  final ValueChanged<PreviewMode> onModeChanged;
-  final String emptyQuery;
-  final VoidCallback onReset;
-
-  const PreviewStatesSection({
-    super.key,
-    required this.mode,
-    required this.onModeChanged,
-    required this.emptyQuery,
-    required this.onReset,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Row(
-          children: [
-            Text(
-              'PREVIEW UI STATES',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            Spacer(),
-            Text(
-              'Tap to inspect UX',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLight,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              _SegmentItem(
-                label: 'Empty State',
-                selected: mode == PreviewMode.emptyState,
-                onTap: () => onModeChanged(PreviewMode.emptyState),
-              ),
-              _SegmentItem(
-                label: 'Loading Skeleton',
-                selected: mode == PreviewMode.loadingSkeleton,
-                onTap: () => onModeChanged(PreviewMode.loadingSkeleton),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (mode == PreviewMode.emptyState)
-          TutorsEmptyState(query: emptyQuery, onReset: onReset)
-        else
-          const TutorsLoadingSkeleton(),
-      ],
-    );
-  }
-}
-
-class _SegmentItem extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _SegmentItem({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: selected ? _softShadow : null,
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
       ),
     );
   }

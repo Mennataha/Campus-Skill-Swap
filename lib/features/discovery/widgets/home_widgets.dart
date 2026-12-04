@@ -29,25 +29,29 @@ class PersonAvatar extends StatelessWidget {
     this.radius = 20,
   });
 
+  /// أول حرف من الاسم الأول + أول حرف من الاسم التاني (مثلًا Menna Taha = MT).
   String get _initials {
-    final parts = name.trim().split(' ').where((e) => e.isNotEmpty).toList();
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl != null) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: AppColors.primaryLight,
-        backgroundImage: NetworkImage(imageUrl!),
-      );
-    }
+    final url = imageUrl?.trim();
+    final hasImage = url != null && url.isNotEmpty;
+
+    // الحروف دايمًا تحت، والصورة (لو موجودة وتحمّلت) بتغطيها.
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.primary,
+      foregroundImage: hasImage ? NetworkImage(url) : null,
+      onForegroundImageError: hasImage ? (_, __) {} : null,
       child: Text(
         _initials,
         style: TextStyle(
@@ -90,7 +94,7 @@ class HomeHeader extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'SkillSwap Campus',
+                  'Skill Link',
                   style: TextStyle(
                     fontSize: 11,
                     color: AppColors.textSecondary,
@@ -403,6 +407,8 @@ class SmallBadge extends StatelessWidget {
       ),
       child: Text(
         text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,
@@ -605,21 +611,6 @@ class _UpcomingSessionCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              // أيقونة Chat شكلية فقط - مفيش Chat Feature
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceBlue,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.chat_outlined,
-                  size: 18,
-                  color: AppColors.primary,
-                ),
-              ),
             ],
           ),
         ],
@@ -660,7 +651,7 @@ class RecommendedTutorsSection extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 172,
+          height: 200,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: tutors.length,
