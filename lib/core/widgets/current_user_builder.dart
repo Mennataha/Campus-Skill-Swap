@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../services/current_user_service.dart';
+import '../../data/services/current_user_service.dart';
 
 /// بتبني أي Widget بناءً على بيانات المستخدم الحالي (الاسم ورصيد النقاط).
 ///
