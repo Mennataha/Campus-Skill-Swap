@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:skillswap/screens/request_session_page.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -9,8 +10,7 @@ import '../widgets/tutor_profile_widgets.dart';
 import '../widgets/tutors_error_state.dart';
 
 class TutorProfileScreen extends StatefulWidget {
-  /// الـ ID بتاع المدرّس (Document ID في Collection `tutors`).
-  /// الافتراضي marcus-vance علشان تقدري تجربي الشاشة لوحدها.
+  /// Firestore document ID from the tutors collection.
   final String tutorId;
 
   const TutorProfileScreen({super.key, this.tutorId = 'marcus-vance'});
@@ -23,6 +23,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
   TutorProfileData? _tutor;
   bool _loading = true;
   bool _failed = false;
+  bool _canRequestSession = false;
 
   @override
   void initState() {
@@ -34,17 +35,40 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
     setState(() {
       _loading = true;
       _failed = false;
+      _canRequestSession = false;
     });
+
     try {
       final tutor = await tutorsRepository.getTutorProfile(widget.tutorId);
+
+      var canRequestSession = false;
+
+      // Demo tutors are for display only.
+      if (tutor != null && !useMockData) {
+        try {
+          final userDoc = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(widget.tutorId)
+              .get();
+
+          canRequestSession = userDoc.exists;
+        } catch (e) {
+          debugPrint('Could not verify tutor account: $e');
+        }
+      }
+
       if (!mounted) return;
+
       setState(() {
         _tutor = tutor;
+        _canRequestSession = canRequestSession;
         _loading = false;
       });
     } catch (e) {
       debugPrint('Failed to load tutor profile: $e');
+
       if (!mounted) return;
+
       setState(() {
         _failed = true;
         _loading = false;
@@ -58,6 +82,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
         child: CircularProgressIndicator(color: AppColors.primary),
       );
     }
+
     if (_failed) {
       return Padding(
         padding: const EdgeInsets.all(16),
@@ -67,7 +92,9 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
         ),
       );
     }
+
     final tutor = _tutor;
+
     if (tutor == null) {
       return Padding(
         padding: const EdgeInsets.all(16),
@@ -78,6 +105,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
         ),
       );
     }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
@@ -114,20 +142,30 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       bottomNavigationBar: tutor == null
           ? null
           : SafeArea(
-              child: CurrentUserBuilder(
-                builder: (context, user) => RequestSessionBar(
-                  pricePerHour: tutor.pricePerHour,
-                  balance: user.pointsBalance,
-                  onRequest: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RequestSessionPage(tutorId: '',),
+              child: !_canRequestSession
+                  ? const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Center(
+                        child: Text(
+                          'Demo tutor — session requests are unavailable.',
+                        ),
                       ),
-                    );
-                  },
-                ),
-              ),
+                    )
+                  : CurrentUserBuilder(
+                      builder: (context, user) => RequestSessionBar(
+                        pricePerHour: tutor.pricePerHour,
+                        balance: user.pointsBalance,
+                        onRequest: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  RequestSessionPage(tutorId: widget.tutorId),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
             ),
     );
   }
