@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'session_detailes_page.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../core/screens/app_shell.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
@@ -319,7 +320,10 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                           children: [
                             _buildTabs(upcoming.length, pending.length),
                             if (_tab == _SessionTab.upcoming)
-                              _buildUpcoming(upcoming),
+                              _buildUpcoming(
+  upcoming,
+  showFindTutor: all.isEmpty,
+),
                             if (_tab == _SessionTab.pending)
                               _buildPending(pending),
                             if (_tab == _SessionTab.past) _buildPast(past),
@@ -392,12 +396,16 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
   // ---------------------------------------------------------------------------
   // Upcoming view
   // ---------------------------------------------------------------------------
-  Widget _buildUpcoming(List<SessionModel> list) {
+  Widget _buildUpcoming(
+  List<SessionModel> list, {
+  required bool showFindTutor,
+}) {
     if (list.isEmpty) {
       return _buildEmptyState(
         title: 'No upcoming sessions',
         message:
             'Book a session with one of your campus peers and it will show up right here.',
+                showFindTutor: showFindTutor,
       );
     }
 
@@ -530,7 +538,11 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
     );
   }
 
-  Widget _buildEmptyState({required String title, required String message}) {
+  Widget _buildEmptyState({
+  required String title,
+  required String message,
+  bool showFindTutor = false,
+}) {
     return _SurfaceCard(
       padding: 32,
       child: Column(
@@ -560,6 +572,7 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
               style: _bodyMd.copyWith(color: _textMuted),
             ),
           ),
+          if(showFindTutor)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: ConstrainedBox(
@@ -575,7 +588,9 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                     vertical: 12,
                   ),
                   // TODO: navigate to Find Tutors.
-                  onTap: () {},
+                  onTap: () {
+  AppShell.of(context)?.goToTab(AppTab.findTutors);
+},
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
@@ -920,7 +935,9 @@ class _SessionsDashboardPageState extends State<SessionsDashboardPage> {
                         vertical: 6,
                       ),
                       // TODO: navigate to Find Tutors.
-                      onTap: () {},
+                      onTap: () {
+  AppShell.of(context)?.goToTab(AppTab.findTutors);
+},
                       child: Text(
                         'Browse',
                         style: _labelSm.copyWith(color: Colors.white),
