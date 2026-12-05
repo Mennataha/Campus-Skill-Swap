@@ -313,29 +313,59 @@ Future<void> declineRequest(String id) async {
 
   /// Cancels the session and gives the escrow points back to the learner.
   /// (For production, move this into a Cloud Function.)
-  Future<void> cancelSession(String id) {
-    return _db.runTransaction((tx) async {
-      final ref = _session(id);
-      final snap = await tx.get(ref);
-      final d = snap.data();
-      if (d == null) return;
+  
+Future<void> cancelSession(String id) async {
+  await _db.runTransaction((tx) async {
+    final sessionRef = _session(id);
+    final requestRef = _db.collection('session_requests').doc(id);
 
-      final status = d['status'];
-      if (status == 'cancelled' || status == 'completed') return;
+    // Read session and request before writing.
+    final sessionSnap = await tx.get(sessionRef);
+    final requestSnap = await tx.get(requestRef);
 
-      tx.update(ref, {'status': 'cancelled', 'escrowHeld': false});
+    if (!sessionSnap.exists) {
+      throw Exception('Session not found.');
+    }
 
-      final points = (d['points'] as num?)?.toInt() ?? 0;
-      final learnerId = d['learnerId'] as String?;
-      if (d['escrowHeld'] == true && points > 0 && learnerId != null) {
-        tx.set(
-          _db.collection('users').doc(learnerId),
-          {'points': FieldValue.increment(points)},
-          SetOptions(merge: true),
-        );
+    final session = sessionSnap.data()!;
+    final status = session['status'];
+
+    if (status == 'cancelled' || status == 'completed') return;
+
+    if (status != 'pending' && status != 'accepted') {
+      throw Exception('This session cannot be cancelled.');
+    }
+
+    final learnerId = (session['learnerId'] ?? '').toString();
+    final points = (session['points'] as num?)?.toInt() ?? 0;
+    final learnerRef = _db.collection('users').doc(learnerId);
+
+    DocumentSnapshot<Map<String, dynamic>>? learnerSnap;
+
+    if (session['escrowHeld'] == true && points > 0) {
+      learnerSnap = await tx.get(learnerRef);
+
+      if (!learnerSnap.exists) {
+        throw Exception('Learner profile not found.');
       }
+    }
+
+    tx.update(sessionRef, {
+      'status': 'cancelled',
+      'escrowHeld': false,
     });
-  }
+
+    if (requestSnap.exists) {
+      tx.update(requestRef, {'status': 'cancelled'});
+    }
+
+    if (learnerSnap != null) {
+      tx.update(learnerRef, {
+        'escrowPoints': FieldValue.increment(-points),
+      });
+    }
+  });
+}
 }
 
 // =============================================================================
