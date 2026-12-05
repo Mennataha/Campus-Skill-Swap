@@ -3,14 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
 import 'firebase_options.dart';
-import 'package:skillswap/services/auth_service.dart';
-import 'package:skillswap/services/user_service.dart';
+import 'package:skillswap/data/services/auth_service.dart';
+import 'package:skillswap/data/services/user_service.dart';
 import 'package:skillswap/core/theme/app_theme.dart';
-import 'package:skillswap/core/screens/app_shell.dart';
-import 'package:skillswap/screens/onboarding_screen.dart';
-import 'package:skillswap/screens/skills_setup_screen.dart';
+import 'package:skillswap/core/navigation/app_shell.dart';
+import 'package:skillswap/presentation/auth/screens/onboarding_screen.dart';
+import 'package:skillswap/presentation/auth/screens/skills_setup_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
