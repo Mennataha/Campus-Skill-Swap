@@ -122,7 +122,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const RequestSessionPage(),
+                        builder: (_) => const RequestSessionPage(tutorId: '',),
                       ),
                     );
                   },
